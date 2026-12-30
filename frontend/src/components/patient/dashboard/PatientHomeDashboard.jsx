@@ -46,9 +46,9 @@ import { translateName, translateSpecialty } from '../../../utils/doctorL10n';
  */
 
 const TONE = {
-    blue: { chip: 'bg-[#38b6ff]/10 text-[#1a8fd4]', bar: 'bg-[#38b6ff]' },
-    green: { chip: 'bg-[#7ed957]/15 text-[#4e9e2f]', bar: 'bg-[#7ed957]' },
-    amber: { chip: 'bg-amber-50 text-amber-600', bar: 'bg-amber-400' },
+    blue: { chip: 'bg-[#e8f4fc] text-[#0369a1] border border-[#bae6fd]', bar: 'bg-[#38b6ff]' },
+    green: { chip: 'bg-[#e7f6ec] text-[#15803d] border border-[#bbf7d0]', bar: 'bg-[#22c55e]' },
+    amber: { chip: 'bg-amber-50 text-amber-700 border border-amber-200/80', bar: 'bg-amber-400' },
 };
 
 const STATUS_PILL = {
@@ -171,12 +171,12 @@ const QuickTile = ({ Icon, label, tone = 'green', onClick }) => (
     <button
         type="button"
         onClick={onClick}
-        className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-4 sm:py-5 min-h-[104px] text-center hover:border-[#7ed957] hover:bg-[#7ed957]/5 hover:shadow-lg hover:shadow-[#7ed957]/15 hover:-translate-y-0.5 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7ed957] focus-visible:ring-offset-2"
+        className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-2 py-4 sm:py-5 min-h-[104px] text-center hover:border-emerald-300 hover:bg-[#f2fbf5] hover:shadow-sm active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2"
     >
-        <span className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center transition-all group-hover:scale-105 group-hover:bg-[#7ed957] group-hover:text-[#123008] ${TONE[tone].chip}`}>
+        <span className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center transition-all group-hover:scale-105 ${TONE[tone].chip}`}>
             <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
         </span>
-        <span className="text-[12px] sm:text-[13px] font-black text-slate-800 leading-tight">{label}</span>
+        <span className="text-[12px] sm:text-[13px] font-bold text-slate-700 leading-tight">{label}</span>
     </button>
 );
 
@@ -584,19 +584,19 @@ const PatientHomeDashboard = ({
                             <button
                                 type="button"
                                 onClick={aiAction.onClick}
-                                className="w-full flex items-center gap-3 sm:gap-4 rounded-2xl bg-[#7ed957] hover:bg-[#75d24e] px-4 py-3.5 text-left shadow-md shadow-green-500/25 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4e9e2f] focus-visible:ring-offset-2"
+                                className="w-full flex items-center gap-3 sm:gap-4 rounded-2xl bg-gradient-to-r from-[#dff5e6] via-[#e9f9ee] to-[#dff5e6] hover:from-[#d3f0dc] hover:to-[#d3f0dc] border border-[#b2e2c2] px-4 py-3.5 text-left shadow-sm shadow-emerald-900/5 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2"
                             >
-                                <span className="w-12 h-12 rounded-xl bg-white/50 flex items-center justify-center shrink-0">
-                                    <Bot className="w-7 h-7 text-[#123008]" />
+                                <span className="w-12 h-12 rounded-xl bg-white/90 border border-[#b8e4c7] flex items-center justify-center shrink-0 shadow-xs">
+                                    <Bot className="w-6 h-6 text-[#15803d]" />
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="flex items-center gap-2">
-                                        <span className="text-[15px] font-black text-[#123008] leading-tight">{aiAction.title}</span>
-                                        <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-[#123008] text-[#7ed957] text-[9px] font-black uppercase tracking-widest">AI</span>
+                                        <span className="text-[15px] font-black text-[#0f3d23] leading-tight">{aiAction.title}</span>
+                                        <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-[#16a34a] text-white text-[9px] font-black uppercase tracking-widest">AI</span>
                                     </span>
-                                    <span className="block text-xs font-bold text-[#123008]/80 mt-0.5">{aiAction.desc}</span>
+                                    <span className="block text-xs font-semibold text-[#1e5635]/85 mt-0.5">{aiAction.desc}</span>
                                 </span>
-                                <ChevronRight className="w-5 h-5 text-[#123008] shrink-0" />
+                                <ChevronRight className="w-5 h-5 text-[#15803d] shrink-0" />
                             </button>
 
                             {/* Big tap tiles — the grid every phone user knows:

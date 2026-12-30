@@ -667,12 +667,14 @@ class _PatientHomeDashboardState extends ConsumerState<PatientHomeDashboard> {
         padding: const EdgeInsets.all(14),
         child: Column(
           children: [
-            // Primary AI Symptom Check button
+            // Primary AI Symptom Check button — classy balanced soft green
             Material(
-              color: const Color(0xFF7ED957),
-              borderRadius: BorderRadius.circular(16),
-              elevation: 2,
-              shadowColor: const Color(0xFF7ED957).withValues(alpha: 0.3),
+              color: const Color(0xFFE5F6EA),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: Color(0xFFB5E3C4)),
+              ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(16),
                 onTap: widget.onOpenAI,
@@ -684,10 +686,11 @@ class _PatientHomeDashboardState extends ConsumerState<PatientHomeDashboard> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.5),
+                          color: Colors.white.withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFB8E4C7)),
                         ),
-                        child: const Icon(LucideIcons.bot, size: 24, color: Color(0xFF123008)),
+                        child: const Icon(LucideIcons.bot, size: 22, color: Color(0xFF15803D)),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -703,8 +706,8 @@ class _PatientHomeDashboardState extends ConsumerState<PatientHomeDashboard> {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 14.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF123008),
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F3D23),
                                     ),
                                   ),
                                 ),
@@ -712,15 +715,15 @@ class _PatientHomeDashboardState extends ConsumerState<PatientHomeDashboard> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF123008),
+                                    color: const Color(0xFF16A34A),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
                                   child: const Text(
                                     'AI',
                                     style: TextStyle(
                                       fontSize: 9,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF7ED957),
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
                                     ),
                                   ),
                                 ),
@@ -731,16 +734,16 @@ class _PatientHomeDashboardState extends ConsumerState<PatientHomeDashboard> {
                               'Answer a few questions about how you feel'.tr,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF123008).withValues(alpha: 0.8),
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF1E5635),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(LucideIcons.chevronRight, size: 18, color: Color(0xFF123008)),
+                      const Icon(LucideIcons.chevronRight, size: 18, color: Color(0xFF15803D)),
                     ],
                   ),
                 ),

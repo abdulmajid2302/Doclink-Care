@@ -1,555 +1,647 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Check, User, Lightbulb, HeartPulse, Sparkles, Lock } from 'lucide-react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Check,
+    Sparkles,
+    Lock,
+    HeartPulse,
+    User,
+    Ruler,
+    Droplets,
+    ShieldAlert,
+    ShieldCheck,
+    Pill,
+    Edit3,
+    Plus,
+    Smile,
+} from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import { useTranslation } from '../../contexts/TranslationContext';
-import HealthPassportCard from './HealthPassportCard';
-import HealthGuardian from './HealthGuardian';
 
 /**
- * Health Passport — the friendly sign-in questionnaire, as a full page.
+ * PatientBasicsPage — Classy, engaging, smart 5-step Health Check-in.
  *
- * Reached with `#basics` (or the passport's "Edit details" / "Complete
- * now"), never as a floating modal: the sidebar and the bottom tab bar
- * stay in place, so the questionnaire reads as one more destination in the
- * dashboard rather than something laid on top of it.
- *
- * Proper order: gender → age → height → weight → optional blood group →
- * existing illnesses → allergies → daily medicines → review. Every answer
- * may be an estimate ("a guess is fine"), and every step is saved to the
- * patient record as soon as it is confirmed, so nothing is ever lost —
- * the answers already reach the doctor with every appointment. A live
- * passport card next to the questions stamps each answer in as it is
- * given, and finishing flips the document to VALID with a verified seal.
+ * Designed to feel effortless, warm, and genuinely fun to complete:
+ *   - Interactive visual stepper showing progress at a glance
+ *   - Live compact "Snapshot Pills" that gently stamp in as you answer
+ *   - Adaptive Yes/No branching (never asks follow-ups you don't need)
+ *   - Friendly feedback badges + smooth step transitions
+ *   - Classic editorial summary card with monogram & verified shield
  */
-const TOTAL_STEPS = 9;
+
+const STEPS = [
+    { id: 1, label: 'Basics', Icon: User },
+    { id: 2, label: 'Body', Icon: Ruler },
+    { id: 3, label: 'Blood', Icon: Droplets },
+    { id: 4, label: 'Health', Icon: HeartPulse },
+    { id: 5, label: 'Review', Icon: ShieldCheck },
+];
 
 const GENDERS = [
-    { id: 'male', key: 'male' },
-    { id: 'female', key: 'female' },
-    { id: 'other', key: 'other' },
+    { id: 'male', en: 'Male', ur: 'مرد', sd: 'مرد', note: 'Tailored care' },
+    { id: 'female', en: 'Female', ur: 'خاتون', sd: 'عورت', note: 'Tailored care' },
+    { id: 'other', en: 'Other', ur: 'دیگر', sd: 'ٻيو', note: 'Inclusive care' },
 ];
 
+const AGE_QUICK = [18, 25, 32, 40, 50, 60];
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-const CONDITIONS = [
-    { id: 'None', key: 'condNone' },
-    { id: 'Diabetes', key: 'condDiabetes' },
-    { id: 'Blood pressure', key: 'condBp' },
-    { id: 'Asthma', key: 'condAsthma' },
-    { id: 'Heart problem', key: 'condHeart' },
-    { id: 'Thyroid', key: 'condThyroid' },
-    { id: 'Kidney problem', key: 'condKidney' },
-    { id: 'Other', key: 'condOther' },
+const CONDITION_OPTIONS = [
+    'Diabetes',
+    'Blood pressure',
+    'Asthma',
+    'Heart problem',
+    'Thyroid',
+    'Kidney problem',
+    'Migraine',
+    'Joint pain',
+    'Stomach / Ulcer',
 ];
 
-const ALLERGIES = [
-    { id: 'None', key: 'allergyNone' },
-    { id: 'Food', key: 'allergyFood' },
-    { id: 'Medicine', key: 'allergyMedicine' },
-    { id: 'Dust', key: 'allergyDust' },
-    { id: 'Other', key: 'allergyOther' },
+const ALLERGY_OPTIONS = [
+    'Peanuts / Nuts',
+    'Dairy / Milk',
+    'Seafood',
+    'Penicillin',
+    'Painkillers',
+    'Dust / Pollen',
 ];
 
-const MEDICINES = [
-    { id: 'None', key: 'medNone' },
-    { id: 'Diabetes', key: 'medDiabetes' },
-    { id: 'Blood pressure', key: 'medBp' },
-    { id: 'Thyroid', key: 'medThyroid' },
-    { id: 'Heart', key: 'medHeart' },
-    { id: 'Asthma', key: 'medAsthma' },
-    { id: 'Other', key: 'medOther' },
+const MEDICINE_OPTIONS = [
+    'Diabetes tablet',
+    'BP medicine',
+    'Thyroid tablet',
+    'Inhaler / Asthma',
+    'Heart medicine',
+    'Vitamins / Daily',
 ];
 
-// Confetti pieces for the finish screen — brand colors, no dependencies.
-const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
-    left: (i * 3.7 + (i % 5) * 4) % 100,
-    delay: (i % 7) * 0.13,
-    duration: 1.5 + (i % 5) * 0.35,
-    color: ['#7ed957', '#38b6ff', '#ffffff', '#fbbf24'][i % 4],
-    size: 6 + (i % 4) * 3,
-}));
+const readList = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+const hasRealItems = (v) => readList(v).some((x) => x !== 'None');
 
-const readList = (v) => (Array.isArray(v) && v.length ? v : []);
-
-const translations = {
-    en: {
-        title: "Let's build your Health Passport",
-        subtitle: '{x} quick questions. Your doctor sees this before every visit. Not sure? A guess is fine.',
-        trustNote: 'Private — only your doctor can see your answers',
-        stepOf: 'Question {x} of {y}',
-        q1: 'What is your gender?',
-        help1: 'Doctors check some medicines by gender.',
-        q2: 'How old are you?',
-        help2: 'Age helps your doctor choose the right dose.',
-        q3: 'How tall are you?',
-        help3: 'Part of your basic health picture.',
-        q4: 'How much do you weigh?',
-        help4: 'Helps calculate safe medicine doses.',
-        q5: 'What is your blood group?',
-        help5: 'Optional — add it if you know it. It can save time in an emergency.',
-        dontKnow: "I don't know",
-        q6: 'Do you have any illness?',
-        help6: 'Tell us any illness you already have. Choose None if you are healthy.',
-        q7: 'Do you have any allergies?',
-        help7: 'Anything that causes itching, swelling or trouble breathing — food, medicine or dust.',
-        q8: 'Do you take any medicine every day?',
-        help8: 'Like sugar or blood-pressure tablets. Choose None if you take nothing.',
-        q9: 'Your Health Passport',
-        help9: 'Check your answers — this becomes your medical record for every appointment.',
-        male: 'Male', female: 'Female', other: 'Other',
-        years: 'years',
-        feet: 'Feet', inches: 'Inches',
-        kg: 'kg',
-        estimateHint: "Don't know exactly? Your best guess is fine.",
-        condNone: 'None', condDiabetes: 'Diabetes', condBp: 'Blood pressure',
-        condAsthma: 'Asthma', condHeart: 'Heart problem', condThyroid: 'Thyroid',
-        condKidney: 'Kidney problem', condOther: 'Other',
-        allergyNone: 'None', allergyFood: 'Food', allergyMedicine: 'Medicine',
-        allergyDust: 'Dust', allergyOther: 'Other',
-        medNone: 'None', medDiabetes: 'Diabetes', medBp: 'Blood pressure',
-        medThyroid: 'Thyroid', medHeart: 'Heart', medAsthma: 'Asthma', medOther: 'Other',
-        back: 'Back', next: 'Continue', save: 'Save to Health Passport', saving: 'Saving...',
-        later: 'Maybe later', edit: 'Edit', notSet: 'Not set',
-        optional: 'Optional',
-        rGender: 'Gender', rAge: 'Age', rHeight: 'Height', rWeight: 'Weight',
-        rBlood: 'Blood group', rIllness: 'Conditions',
-        rAllergies: 'Allergies', rMedicines: 'Medicines',
-        passportFor: 'For',
-        passportNote: 'Seen by your doctor at every visit',
-        celebrateTitle: 'Your Health Passport is ready!',
-        celebrateSub: 'Your doctor will see these answers before every visit — that helps them treat you better.',
-        done: 'Get started',
-        savedToast: 'Saved! Your health record is ready.',
-        errGender: 'Please choose one option',
-        errAge: 'Please enter your age — a guess is fine',
-        errHeight: 'Please enter your height',
-        errWeight: 'Please enter your weight',
-        errIllness: 'Please choose one option (or None)',
-        errPickOne: 'Please choose one option (or None)',
-        errSave: 'Could not save. Please try again.',
-    },
-    ur: {
-        title: 'آپ کا ہیلتھ پاسپورٹ بنائیں',
-        subtitle: '{x} آسان سوال۔ ہر ملاقات سے پہلے ڈاکٹر یہ دیکھتا ہے۔ نہ پتہ ہو تو اندازہ لگائیں۔',
-        trustNote: 'خفیہ — آپ کے جواب صرف آپ کا ڈاکٹر دیکھتا ہے',
-        stepOf: 'سوال {x} میں سے {y}',
-        q1: 'آپ کی جنس کیا ہے؟',
-        help1: 'کچھ ادویات جنس کے حساب سے ہوتی ہیں۔',
-        q2: 'آپ کتنے سال کے ہیں؟',
-        help2: 'عمر سے ڈاکٹر صحیح خوراک طے کرتا ہے۔',
-        q3: 'آپ کتنے اونچے ہیں؟',
-        help3: 'آپ کی بنیادی صحت کی تصویر کا حصہ۔',
-        q4: 'آپ کی وزن کیا ہے؟',
-        help4: 'امن دوز حساب کرنے میں مدد ہے۔',
-        q5: 'آپ کا بلڈ گروپ کیا ہے؟',
-        help5: 'اختیاری — اگر پتہ ہو تو لکھیں۔ ایمرجنسی میں وقت بچتا ہے۔',
-        dontKnow: 'مجھے نہیں پتہ',
-        q6: 'کیا آپ کو کوئی بیماری ہے؟',
-        help6: 'جو بیماری پہلے سے ہے وہ بتائیں۔ صحت مند ہیں تو None منتخب کریں۔',
-        q7: 'کیا آپ کو کوئی الرجی ہے؟',
-        help7: 'کچھ ایسا جس سے خارش، سوژن یا سانس میں دقت ہو — کھانا، دوا یا گرد۔',
-        q8: 'کیا آپ روزانہ کوئی دوا لیتے ہیں؟',
-        help8: 'جیسے شوگر یا بلڈ پریشر کی گولیاں۔ کوئی نہیں لیتے تو None منتخب کریں۔',
-        q9: 'آپ کا ہیلتھ پاسپورٹ',
-        help9: 'اپنے جواب چیک کریں — ہر اپائنٹمنٹ کے ساتھ یہ طبی ریکارڈ بن جائے گا۔',
-        male: 'مرد', female: 'عورت', other: 'دیگر',
-        years: 'سال',
-        feet: 'پاؤں', inches: 'انچ',
-        kg: 'کلو',
-        estimateHint: 'بالکل نہ پتہ؟ اپنا بہترین اندازہ لکھیں۔',
-        condNone: 'کوئی نہیں', condDiabetes: 'شوگر', condBp: 'بلڈ پریشر',
-        condAsthma: 'دمہ', condHeart: 'دل کی بیماری', condThyroid: 'تھائیرائڈ',
-        condKidney: 'گردے کی بیماری', condOther: 'دوسری',
-        allergyNone: 'کوئی نہیں', allergyFood: 'کھانا', allergyMedicine: 'دوا',
-        allergyDust: 'گرد', allergyOther: 'دوسری',
-        medNone: 'کوئی نہیں', medDiabetes: 'شوگر', medBp: 'بلڈ پریشر',
-        medThyroid: 'تھائیرائڈ', medHeart: 'دل', medAsthma: 'دمہ', medOther: 'دوسری',
-        back: 'پیچھے', next: 'آگے بڑھیں', save: 'ہیلتھ پاسپورٹ میں محفوظ کریں', saving: 'محفوظ ہو رہا ہے...',
-        later: 'بعد میں', edit: 'تبدیل کریں', notSet: 'نہیں لکھا',
-        optional: 'اختیاری',
-        rGender: 'جنس', rAge: 'عمر', rHeight: 'قد', rWeight: 'وزن',
-        rBlood: 'بلڈ گروپ', rIllness: 'بیماریاں',
-        rAllergies: 'الرجی', rMedicines: 'ادویات',
-        passportFor: 'برائے',
-        passportNote: 'ہر ملاقات پر ڈاکٹر دیکھتا ہے',
-        celebrateTitle: 'آپ کا ہیلتھ پاسپورٹ تیار ہے!',
-        celebrateSub: 'ہر ملاقات سے پہلے ڈاکٹر یہ جواب دیکھے گا — اس سے بہتر علاج ہوتا ہے۔',
-        done: 'شروع کریں',
-        savedToast: 'محفوظ ہو گیا! آپ کا طبی ریکارڈ تیار ہے۔',
-        errGender: 'براہ کرم ایک آپشن منتخب کریں',
-        errAge: 'اپنی عمر لکھیں — اندازہ ٹھیک ہے',
-        errHeight: 'اپنی قد لکھیں',
-        errWeight: 'اپنا وزن لکھیں',
-        errIllness: 'براہ کرم ایک آپشن منتخب کریں (یا کوئی نہیں)',
-        errPickOne: 'براہ کرم ایک آپشن منتخب کریں (یا کوئی نہیں)',
-        errSave: 'محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
-    },
-    sd: {
-        title: 'تون اپنو هيلٿ پاسپورٽ بنائين',
-        subtitle: '{x} آسان سوال. هر ملاقاتن کان اڳ طبيب اها ڏسو ٿو. نه ٿو ٻڌجن ته اندازو ڪريو.',
-        trustNote: 'خفي — توهنجا جواب صرف تهو طبيب ڏسو ٿو',
-        stepOf: 'سوال {x} ۾ سان {y}',
-        q1: 'توهنجا جنس ڇا آهي؟',
-        help1: 'ڪجهه ادويا جنس جي حساب سان ٿون ٿيون.',
-        q2: 'توهڻا ڪي سال جا آهيو؟',
-        help2: 'عمر مان طبيب صحيح خوراڪ ٺايو ٿو.',
-        q3: 'توهڻا ڪيترا اونچا آهيو؟',
-        help3: 'توهنجي بنيادي صحت جي تصوير جو حصو.',
-        q4: 'توهنجو وزن ڇا آهي؟',
-        help4: 'امن ڊوز حساب ڪرڻ ۾ مدد آهي.',
-        q5: 'توهنجو بلڊ گروپ ڇا آهي؟',
-        help5: 'اختياري — جيڪڏهن ٿو ٻڌجن ته لکهو. ايمرجنسي ۾ وقت بچي وڃي ٿو.',
-        dontKnow: 'مان نه ٿو ٻڌا',
-        q6: 'ڇا توهان کي ڪا بيماري آهي؟',
-        help6: 'جي بيماري اڳي تان آهي اها ٻڌايو. صحتمند آهيو ته None چونڊيو.',
-        q7: 'ڇا توهان کي ڪا الرجي آهي؟',
-        help7: 'اهو ڪجهه جيڪڏهن کان خارش، سوڙن يا سهڻن ۾ اڏي آهي — خوراڪ، دوا يا ڌج.',
-        q8: 'ڇا توهان روزانه ڪا دوا وٺو ٿا؟',
-        help8: 'جيئن شوگر يا بلڊ پرشر جون گوليون. ڪا نه وٺو ٿا ته None چونڊيو.',
-        q9: 'توهنجو هيلٿ پاسپورٽ',
-        help9: 'پنهنجا جواب چيڪ ڪريو — هر اپائينٽمنٽ سان اهو طبي رڪارڊ بنجي وڃي ٿو.',
-        male: 'مرد', female: 'عورت', other: 'ٻيو',
-        years: 'سال',
-        feet: 'پاڻ', inches: 'انچ',
-        kg: 'ڪلو',
-        estimateHint: 'بالڪل نه ٿو ٻڌجن؟ پنهنجو بهترين اندازو لکهو.',
-        condNone: 'ڪا ناهي', condDiabetes: 'شوگر', condBp: 'بلڊ پرشر',
-        condAsthma: 'دمه', condHeart: 'دل جي بيماري', condThyroid: 'تھائيرائڊ',
-        condKidney: 'گدري جي بيماري', condOther: 'ٻيو',
-        allergyNone: 'ڪا ناهي', allergyFood: 'خوراڪ', allergyMedicine: 'دوا',
-        allergyDust: 'ڌج', allergyOther: 'ٻيو',
-        medNone: 'ڪا ناهي', medDiabetes: 'شوگر', medBp: 'بلڊ پرشر',
-        medThyroid: 'تھائيرائڊ', medHeart: 'دل', medAsthma: 'دمه', medOther: 'ٻيو',
-        back: 'پاڻي', next: 'آڳي وڃو', save: 'هيلٿ پاسپورٽ ۾ محفوظ ڪريو', saving: 'محفوظ ٿي وڃي رهيو...',
-        later: 'ٻٻهون', edit: 'بدلائو', notSet: 'نه لکيل',
-        optional: 'اختياري',
-        rGender: 'جنس', rAge: 'عمر', rHeight: 'قد', rWeight: 'وزن',
-        rBlood: 'بلڊ گروپ', rIllness: 'بيماريون',
-        rAllergies: 'الرجي', rMedicines: 'ادويون',
-        passportFor: 'ڀاء',
-        passportNote: 'هر ملاقات ۾ طبيب ڏسو ٿو',
-        celebrateTitle: 'توهنجو هيلٿ پاسپورٽ تيار آهي!',
-        celebrateSub: 'هر ملاقاتن کان اڳ طبيب اها جواب ڏسو ٿو — ان سان ڀيتر علاج ٿي ٿو.',
-        done: 'شروع ڪريو',
-        savedToast: 'محفوظ ٿيو! تهو طبي رڪارڊ تيار آهي.',
-        errGender: 'مهرباني ڪري هڪ آپشن چونڊيو',
-        errAge: 'پنهنجي عمر لکهو — اندازو ٺيڪ آهي',
-        errHeight: 'پنهنجي قد لکهو',
-        errWeight: 'پنهنجو وزن لکهو',
-        errIllness: 'مهرباني ڪري هڪ آپشن چونڊيو (يا ڪا ناهي)',
-        errPickOne: 'مهرباني ڪري هڪ آپشن چونڊيو (يا ڪا ناهي)',
-        errSave: 'محفوظ نه ٿو سگهيو. ٻيهر ڪوشش ڪريو.',
-    },
+const getPersonaPortrait = (gender, age) => {
+    const isMature = Number(age) >= 40;
+    if (gender === 'female') {
+        return {
+            src: isMature ? '/images/health-profile/female-mature.png' : '/images/health-profile/female-young.png',
+            label: isMature ? 'Mature Adult · Female' : 'Young Adult · Female',
+        };
+    }
+    if (gender === 'male') {
+        return {
+            src: isMature ? '/images/health-profile/male-mature.png' : '/images/health-profile/male-young.png',
+            label: isMature ? 'Mature Adult · Male' : 'Young Adult · Male',
+        };
+    }
+    return {
+        src: isMature ? '/images/health-profile/male-mature.png' : '/images/health-profile/male-young.png',
+        label: isMature ? 'Mature Adult' : 'Select your profile',
+    };
 };
 
 export default function PatientBasicsPage({ initial, onSaved, onClose }) {
     const { language: lang } = useTranslation();
-    const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
-    const t = translations[activeLang] || translations.en;
+    const activeLang = lang === 'ur' || lang === 'sd' ? lang : 'en';
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
 
     const [step, setStep] = useState(1);
-    const [gender, setGender] = useState(GENDERS.some((g) => g.id === initial?.gender) ? initial.gender : '');
-    const [age, setAge] = useState(initial?.age || '');
-    const [feet, setFeet] = useState('');
-    const [inches, setInches] = useState('');
-    const [weight, setWeight] = useState(initial?.weightKg || '');
-    const [blood, setBlood] = useState(BLOOD_GROUPS.includes(initial?.bloodGroup) ? initial.bloodGroup : '');
-    const [conditions, setConditions] = useState(readList(initial?.medicalConditions));
-    const [allergies, setAllergies] = useState(readList(initial?.allergies));
-    const [medicines, setMedicines] = useState(readList(initial?.currentMedicines));
-    const [saving, setSaving] = useState(false);
-    const [celebrated, setCelebrated] = useState(false);
 
-    const stepOf = t.stepOf.replace('{x}', step).replace('{y}', TOTAL_STEPS);
-    const subtitle = t.subtitle.replace('{x}', TOTAL_STEPS - 1);
+    const [gender, setGender] = useState(
+        GENDERS.some((g) => g.id === initial?.gender) ? initial.gender : ''
+    );
+    const [age, setAge] = useState(initial?.age ? String(initial.age) : '');
+
+    const [feet, setFeet] = useState(() => {
+        const cm = Number(initial?.heightCm);
+        if (!cm) return '';
+        return String(Math.floor(Math.round(cm / 2.54) / 12));
+    });
+    const [inches, setInches] = useState(() => {
+        const cm = Number(initial?.heightCm);
+        if (!cm) return '';
+        return String(Math.round(cm / 2.54) % 12);
+    });
+    const [weight, setWeight] = useState(initial?.weightKg ? String(initial.weightKg) : '');
+    const [blood, setBlood] = useState(
+        BLOOD_GROUPS.includes(initial?.bloodGroup) ? initial.bloodGroup : ''
+    );
+
+    const [hasConditions, setHasConditions] = useState(() =>
+        hasRealItems(initial?.medicalConditions)
+            ? 'yes'
+            : readList(initial?.medicalConditions).includes('None')
+            ? 'no'
+            : ''
+    );
+    const [conditions, setConditions] = useState(() =>
+        readList(initial?.medicalConditions).filter((x) => x !== 'None')
+    );
+    const [customCondition, setCustomCondition] = useState('');
+
+    const [hasAllergies, setHasAllergies] = useState(() =>
+        hasRealItems(initial?.allergies)
+            ? 'yes'
+            : readList(initial?.allergies).includes('None')
+            ? 'no'
+            : ''
+    );
+    const [allergies, setAllergies] = useState(() =>
+        readList(initial?.allergies).filter((x) => x !== 'None')
+    );
+    const [customAllergy, setCustomAllergy] = useState('');
+
+    const [hasMedicines, setHasMedicines] = useState(() =>
+        hasRealItems(initial?.currentMedicines)
+            ? 'yes'
+            : readList(initial?.currentMedicines).includes('None')
+            ? 'no'
+            : ''
+    );
+    const [medicines, setMedicines] = useState(() =>
+        readList(initial?.currentMedicines).filter((x) => x !== 'None')
+    );
+    const [customMedicine, setCustomMedicine] = useState('');
+
+    const [saving, setSaving] = useState(false);
+    const [done, setDone] = useState(false);
 
     const totalInches = (Number(feet) || 0) * 12 + (Number(inches) || 0);
-    const heightCm = feet !== '' || inches !== '' ? Math.round(totalInches * 2.54) : null;
+    const heightCm =
+        (feet !== '' || inches !== '') && totalInches > 0
+            ? Math.round(totalInches * 2.54)
+            : null;
 
-    const validate = () => {
-        if (step === 1 && !gender) { toast.error(t.errGender); return false; }
-        if (step === 2) {
-            const a = Number(age);
-            if (age === '' || !Number.isFinite(a) || a < 1 || a > 120) { toast.error(t.errAge); return false; }
-        }
-        if (step === 3) {
-            const f = Number(feet);
-            const i = Number(inches === '' ? 0 : inches);
-            const ok = feet !== '' && Number.isFinite(f) && f >= 0 && f <= 8
-                && Number.isFinite(i) && i >= 0 && i <= 11 && (f > 0 || i > 0);
-            if (!ok) { toast.error(t.errHeight); return false; }
-        }
-        if (step === 4) {
-            const w = Number(weight);
-            if (weight === '' || !Number.isFinite(w) || w < 1 || w > 400) { toast.error(t.errWeight); return false; }
-        }
-        // Step 5 (blood group) is optional — never blocks.
-        if (step === 6 && conditions.length === 0) { toast.error(t.errIllness); return false; }
-        if (step === 7 && allergies.length === 0) { toast.error(t.errPickOne); return false; }
-        if (step === 8 && medicines.length === 0) { toast.error(t.errPickOne); return false; }
-        return true;
+    const addCustom = (value, setterList, setterInput) => {
+        const clean = value.trim();
+        if (!clean) return;
+        setterList((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
+        setterInput('');
     };
 
-    /** Everything answered so far, pushed to the record after every step. */
-    const partialPayload = () => {
+    const toggleItem = (item, setterList) => {
+        setterList((prev) =>
+            prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
+        );
+    };
+
+    const buildPayload = (markComplete = false) => {
         const body = {};
         if (gender) body.gender = gender;
-        if (age !== '' && Number(age) >= 1 && Number(age) <= 120) body.age = Number(age);
+        const parsedAge = Number(age);
+        if (age !== '' && Number.isFinite(parsedAge) && parsedAge >= 1 && parsedAge <= 120) {
+            body.age = parsedAge;
+        }
         if (heightCm) body.heightCm = heightCm;
-        if (weight !== '' && Number(weight) >= 1) body.weightKg = Number(weight);
-        if (blood) body.bloodGroup = blood;
-        if (conditions.length) body.medicalConditions = conditions;
-        if (allergies.length) body.allergies = allergies;
-        if (medicines.length) body.currentMedicines = medicines;
+        const parsedWeight = Number(weight);
+        if (weight !== '' && Number.isFinite(parsedWeight) && parsedWeight >= 1 && parsedWeight <= 400) {
+            body.weightKg = parsedWeight;
+        }
+        if (markComplete) {
+            body.bloodGroup = blood || null;
+            body.basicsCompleted = true;
+        } else if (blood) {
+            body.bloodGroup = blood;
+        }
+
+        if (hasConditions === 'no') body.medicalConditions = ['None'];
+        else if (hasConditions === 'yes') body.medicalConditions = conditions.length ? conditions : ['None'];
+
+        if (hasAllergies === 'no') body.allergies = ['None'];
+        else if (hasAllergies === 'yes') body.allergies = allergies.length ? allergies : ['None'];
+
+        if (hasMedicines === 'no') body.currentMedicines = ['None'];
+        else if (hasMedicines === 'yes') body.currentMedicines = medicines.length ? medicines : ['None'];
+
         return body;
     };
 
-    const putProfile = async (body) => {
-        const res = await api('/api/patient/profile', { method: 'PUT', body });
-        if (!res.success) throw new Error(res.message || t.errSave);
-        return res;
-    };
+    const saveProgress = async (nextStep) => {
+        if (step === 1) {
+            if (!gender) {
+                toast.error('Please pick a gender to continue.');
+                return;
+            }
+            const a = Number(age);
+            if (!age || !Number.isFinite(a) || a < 1 || a > 120) {
+                toast.error('Please enter your age (a quick guess is fine).');
+                return;
+            }
+        }
 
-    const save = async () => {
-        if (saving) return;
         setSaving(true);
         try {
-            await putProfile({
-                ...partialPayload(),
-                // '' clears — the "I don't know" answer must not leave a
-                // stale blood group behind.
-                bloodGroup: blood || null,
-                basicsCompleted: true,
+            const isFinishing = nextStep === 'finish';
+            const res = await api('/api/patient/profile', {
+                method: 'PUT',
+                body: buildPayload(isFinishing),
             });
-            toast.success(t.savedToast);
-            setCelebrated(true);
+            if (!res.success) throw new Error(res.message || 'Could not save');
+            if (isFinishing) {
+                toast.success('Health Profile saved!');
+                setDone(true);
+            } else {
+                setStep(nextStep);
+            }
         } catch (err) {
-            toast.error(getErrorMessage(err) || t.errSave);
+            toast.error(getErrorMessage(err) || 'Could not save. Please try again.');
         } finally {
             setSaving(false);
         }
     };
 
-    const next = async () => {
-        if (saving) return;
-        if (!validate()) return;
-        if (step === TOTAL_STEPS) { save(); return; }
-        setSaving(true);
-        try {
-            await putProfile(partialPayload());
-            setStep(step + 1);
-        } catch (err) {
-            toast.error(getErrorMessage(err) || t.errSave);
-        } finally {
-            setSaving(false);
-        }
-    };
+    const fullName = (initial?.name || 'Patient').trim();
+    const firstName = fullName.split(' ')[0] || 'there';
+    const persona = getPersonaPortrait(gender, age);
 
-    /** "None" is exclusive in every chip list. */
-    const toggleIn = (setter) => (id) => {
-        setter((prev) => {
-            if (id === 'None') return prev.includes('None') ? [] : ['None'];
-            const withoutNone = prev.filter((c) => c !== 'None');
-            return withoutNone.includes(id) ? withoutNone.filter((c) => c !== id) : [...withoutNone, id];
-        });
-    };
+    // Compact live pills that appear as the user answers
+    const livePills = [
+        gender && `${gender.charAt(0).toUpperCase() + gender.slice(1)}`,
+        age && `${age} yrs`,
+        heightCm && `${feet || 0}'${inches || 0}"`,
+        weight && `${weight} kg`,
+        blood && blood,
+        hasConditions === 'no' ? 'No conditions' : conditions.length ? `${conditions.length} condition${conditions.length > 1 ? 's' : ''}` : null,
+        hasAllergies === 'no' ? 'No allergies' : allergies.length ? `${allergies.length} allerg${allergies.length > 1 ? 'ies' : 'y'}` : null,
+    ].filter(Boolean);
 
-    const inputCls = 'w-full rounded-2xl border-2 border-slate-200 dark:border-slate-700 focus:border-[#38b6ff] focus:outline-none bg-slate-50 dark:bg-slate-900 px-5 py-4 text-2xl font-black text-center text-slate-800 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-600';
-    const chipCls = 'px-4 py-3 rounded-xl border-2 text-xs font-black tracking-wide transition-all flex items-center gap-1.5';
+    // Quick BMI insight if both height & weight are provided (friendly, non-alarming)
+    const bmi =
+        heightCm && Number(weight) > 0
+            ? Number((Number(weight) / Math.pow(heightCm / 100, 2)).toFixed(1))
+            : null;
 
-    const displayGender = gender ? t[gender === 'male' ? 'male' : gender === 'female' ? 'female' : 'other'] : null;
-    const heightDisplay = heightCm ? `${feet || 0}' ${inches || 0}" (${heightCm} cm)` : null;
-    const joinList = (list, dictKey) =>
-        list.length ? list.map((c) => (c === 'None' ? t.condNone : (dictKey[c] ? t[dictKey[c]] : c))).join(', ') : null;
-
-    const displayConditions = joinList(conditions, Object.fromEntries(CONDITIONS.map((c) => [c.id, c.key])));
-    const displayAllergies = joinList(allergies, Object.fromEntries(ALLERGIES.map((c) => [c.id, c.key])));
-    const displayMedicines = joinList(medicines, Object.fromEntries(MEDICINES.map((c) => [c.id, c.key])));
-
-    const passportRows = [
-        { label: t.rGender, value: displayGender },
-        { label: t.rAge, value: age !== '' ? `${age} ${t.years}` : null },
-        { label: t.rHeight, value: heightDisplay },
-        { label: t.rWeight, value: weight !== '' ? `${weight} ${t.kg}` : null },
-        { label: t.rBlood, value: blood || null },
-        { label: t.rIllness, value: displayConditions },
-        { label: t.rAllergies, value: displayAllergies },
-        { label: t.rMedicines, value: displayMedicines },
+    const summaryRows = [
+        {
+            label: 'Identity',
+            value: [gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : '', age ? `${age} years` : ''].filter(Boolean).join(' · ') || 'Not set',
+            go: 1,
+        },
+        {
+            label: 'Body Metrics',
+            value: [heightCm ? `${feet || 0}'${inches || 0}" (${heightCm} cm)` : '', weight ? `${weight} kg` : ''].filter(Boolean).join(' · ') || 'Skipped',
+            go: 2,
+        },
+        {
+            label: 'Blood Group',
+            value: blood || 'Not sure yet',
+            go: 3,
+        },
+        {
+            label: 'Conditions',
+            value: hasConditions === 'yes' && conditions.length ? conditions.join(', ') : 'None reported',
+            go: 4,
+        },
+        {
+            label: 'Allergies',
+            value: hasAllergies === 'yes' && allergies.length ? allergies.join(', ') : 'None reported',
+            go: 4,
+        },
+        {
+            label: 'Daily Medicines',
+            value: hasMedicines === 'yes' && medicines.length ? medicines.join(', ') : 'None reported',
+            go: 4,
+        },
     ];
 
-    const passportCard = (
-        <HealthPassportCard
-            name={initial?.name}
-            patientId={initial?.patientId}
-            rows={passportRows}
-            sealed={celebrated}
-        />
-    );
-
-    const reviewRows = [
-        ...passportRows.map((row, i) => ({ ...row, go: i + 1 })),
-    ];
-
-    // ---- Celebration screen ----
-    if (celebrated) {
+    // Refined Celebration Screen
+    if (done) {
         return (
-            <div className="w-full" data-testid="patient-basics-page">
-                <div className="mx-auto w-full max-w-2xl bg-white dark:bg-slate-950 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-                    <div className="relative px-8 py-10 text-center overflow-hidden">
-                        {CONFETTI.map((c, i) => (
-                            <span
-                                key={i}
-                                className="absolute top-0 rounded-sm pointer-events-none"
-                                style={{
-                                    left: `${c.left}%`,
-                                    width: c.size,
-                                    height: c.size * 1.6,
-                                    background: c.color,
-                                    animation: `dl-confetti-fall ${c.duration}s ${c.delay}s ease-in forwards`,
-                                }}
+            <div className="w-full py-6 sm:py-10" data-testid="patient-basics-page">
+                <div className="mx-auto max-w-lg rounded-3xl bg-white border border-emerald-200/70 shadow-lg shadow-emerald-900/5 overflow-hidden dl-fade-in">
+                    <div className="bg-gradient-to-br from-[#e7f6ec] via-[#f2fbf5] to-[#ebf6fd] px-8 pt-9 pb-7 text-center border-b border-emerald-100">
+                        <div className="relative mx-auto w-24 h-24 mb-4 dl-pop">
+                            <img
+                                src={persona.src}
+                                alt={persona.label}
+                                className="w-24 h-24 rounded-full object-cover object-top border-4 border-white shadow-md"
                             />
-                        ))}
-                        <div className="flex items-center justify-center gap-3.5 mb-5">
-                            <div className="animate-[dl-check-pop_0.55s_ease-out]">
-                                <HealthGuardian mood="cheer" size={78} />
-                            </div>
-                            <div className="w-20 h-20 rounded-full bg-[#7ed957] flex items-center justify-center animate-[dl-check-pop_0.55s_ease-out] shadow-lg shadow-[#7ed957]/40">
-                                <Check className="w-10 h-10 text-[#123008]" strokeWidth={4} />
-                            </div>
+                            <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#16a34a] text-white border-2 border-white flex items-center justify-center shadow-sm">
+                                <Check className="w-4 h-4" strokeWidth={3} />
+                            </span>
                         </div>
-                        <h2 className="text-xl font-serif font-black tracking-wide text-slate-800 dark:text-white">{t.celebrateTitle}</h2>
-                        <div className="mx-auto mt-3 h-px w-24 bg-[#b8945f]/60" />
-                        <p className="mt-2.5 text-xs font-bold text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm mx-auto">
-                            {t.celebrateSub}
+                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#15803d]">
+                            Profile Complete
                         </p>
-                        <div className="mt-6 flex justify-center">{passportCard}</div>
+                        <h2 className="mt-1.5 text-2xl font-black text-slate-800 tracking-tight">
+                            You&apos;re all set, {firstName}!
+                        </h2>
+                        <p className="mt-2 text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
+                            Every doctor you book will receive this clean summary beforehand — faster care, zero repeating yourself.
+                        </p>
+                    </div>
+                    <div className="px-8 py-6 space-y-5">
+                        {livePills.length > 0 && (
+                            <div className="flex flex-wrap justify-center gap-2">
+                                {livePills.map((pill) => (
+                                    <span
+                                        key={pill}
+                                        className="px-3 py-1 rounded-full bg-[#f1faf4] border border-[#c6ebd1] text-[11px] font-bold text-[#14532d]"
+                                    >
+                                        {pill}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
                         <button
+                            type="button"
                             onClick={() => onSaved?.()}
-                            className="mt-7 w-full sm:w-auto px-10 py-3.5 rounded-xl bg-[#7ed957] text-[#123008] text-[11px] font-black uppercase tracking-widest hover:brightness-95 active:scale-95 transition-all"
+                            className="w-full py-3.5 rounded-xl bg-[#e5f6ea] hover:bg-[#d5f0de] border border-[#b2e2c2] text-[#0f3d23] text-xs font-black uppercase tracking-widest transition-all active:scale-[0.98]"
                         >
-                            {t.done}
+                            View My Health Summary
                         </button>
                     </div>
                 </div>
                 <style>{`
-                    @keyframes dl-confetti-fall {
-                        0% { transform: translateY(-30px) rotate(0deg); opacity: 1; }
-                        100% { transform: translateY(460px) rotate(560deg); opacity: 0; }
-                    }
-                    @keyframes dl-check-pop {
-                        0% { transform: scale(0); }
-                        70% { transform: scale(1.15); }
-                        100% { transform: scale(1); }
-                    }
+                    .dl-fade-in { animation: dlFadeIn .35s ease-out both; }
+                    .dl-pop { animation: dlPop .5s cubic-bezier(.16,1,.3,1) both; }
+                    @keyframes dlFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+                    @keyframes dlPop { 0% { transform: scale(.7); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
                 `}</style>
             </div>
         );
     }
 
-    const chipList = (items, selected, onToggle) => (
-        <div className="flex flex-wrap gap-2.5">
-            {items.map((c) => {
-                const on = selected.includes(c.id);
-                return (
-                    <button
-                        key={c.id}
-                        onClick={() => onToggle(c.id)}
-                        className={`${chipCls} ${on
-                            ? 'border-[#38b6ff] bg-[#38b6ff]/10 text-[#0b6ea8] dark:text-[#38b6ff]'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:border-[#38b6ff]'}`}
-                    >
-                        {on && <Check className="w-3.5 h-3.5" />}
-                        {t[c.key]}
-                    </button>
-                );
-            })}
+    const renderSmartToggle = ({
+        Icon,
+        iconBg,
+        question,
+        hint,
+        answer,
+        onAnswer,
+        options,
+        selected,
+        onToggle,
+        customValue,
+        onCustomChange,
+        onAddCustom,
+        customPlaceholder,
+        yesLabel = 'Yes',
+        noLabel = 'No',
+        cheerNote = "Awesome — glad to hear that!",
+    }) => (
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 space-y-3 shadow-xs transition-all hover:border-emerald-200">
+            <div className="flex items-start gap-3">
+                <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
+                    <Icon className="w-4.5 h-4.5" />
+                </span>
+                <div className="flex-1 min-w-0">
+                    <p className="text-sm font-extrabold text-slate-800">{question}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{hint}</p>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+                <button
+                    type="button"
+                    onClick={() => onAnswer('no')}
+                    className={`py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-[0.98] ${
+                        answer === 'no'
+                            ? 'bg-[#e7f6ec] border-[#b2e2c2] text-[#14532d] shadow-xs'
+                            : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100/70'
+                    }`}
+                >
+                    {answer === 'no' && <Check className="w-3.5 h-3.5 inline mr-1 -mt-0.5 text-[#16a34a]" />}
+                    {noLabel}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onAnswer('yes')}
+                    className={`py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-[0.98] ${
+                        answer === 'yes'
+                            ? 'bg-[#eaf5fc] border-[#b9e1fa] text-[#0c4a6e] shadow-xs'
+                            : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100/70'
+                    }`}
+                >
+                    {answer === 'yes' && <Check className="w-3.5 h-3.5 inline mr-1 -mt-0.5 text-[#0284c7]" />}
+                    {yesLabel}
+                </button>
+            </div>
+
+            {answer === 'no' && (
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#15803d] bg-[#f2fbf5] border border-[#d6f2df] rounded-lg px-3 py-1.5 dl-fade-in">
+                    <Smile className="w-3.5 h-3.5 shrink-0" />
+                    {cheerNote}
+                </p>
+            )}
+
+            {answer === 'yes' && (
+                <div className="pt-1.5 space-y-2.5 dl-fade-in">
+                    <p className="text-[11px] font-bold text-slate-500">
+                        Select all that apply — or type your own:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                        {options.map((opt) => {
+                            const active = selected.includes(opt);
+                            return (
+                                <button
+                                    key={opt}
+                                    type="button"
+                                    onClick={() => onToggle(opt)}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                                        active
+                                            ? 'bg-[#e7f6ec] border-[#a8dcb9] text-[#14532d]'
+                                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-emerald-200 hover:bg-[#f6fcf8]'
+                                    }`}
+                                >
+                                    {active && <Check className="w-3 h-3 inline mr-1 -mt-0.5 text-[#16a34a]" />}
+                                    {opt}
+                                </button>
+                            );
+                        })}
+                        {selected
+                            .filter((s) => !options.includes(s))
+                            .map((extra) => (
+                                <button
+                                    key={extra}
+                                    type="button"
+                                    onClick={() => onToggle(extra)}
+                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-[#e7f6ec] border-[#a8dcb9] text-[#14532d]"
+                                >
+                                    <Check className="w-3 h-3 inline mr-1 -mt-0.5 text-[#16a34a]" />
+                                    {extra}
+                                </button>
+                            ))}
+                    </div>
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            value={customValue}
+                            onChange={(e) => onCustomChange(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    onAddCustom();
+                                }
+                            }}
+                            placeholder={customPlaceholder}
+                            className="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-300"
+                        />
+                        <button
+                            type="button"
+                            onClick={onAddCustom}
+                            className="px-3.5 py-2 rounded-xl bg-[#f2fbf5] border border-[#b8e4c7] text-[#15803d] hover:bg-[#e5f6ea] text-xs font-bold flex items-center gap-1 transition-colors"
+                        >
+                            <Plus className="w-3.5 h-3.5" /> Add
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 
     return (
-        <div className="w-full" data-testid="patient-basics-page">
-            <div className="w-full bg-white dark:bg-slate-950 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col min-h-[70vh]">
-                {/* Header */}
-                <div className="px-6 pt-6 pb-4">
-                    <div className={`flex items-start justify-between gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                        <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                            <span className="w-11 h-11 rounded-2xl bg-[#7ed957] text-[#123008] flex items-center justify-center shrink-0">
-                                <HeartPulse className="w-6 h-6" />
-                            </span>
-                            <div className={isRTL ? 'text-right' : 'text-left'}>
-                                <p className="text-[11px] font-black uppercase tracking-widest text-[#38b6ff]">
-                                    {stepOf}
-                                    <span className="mx-1.5 text-[#b8945f]">·</span>
-                                    <span className="text-[#a08b62] dark:text-[#b8945f]">DL-HP-01</span>
+        <div className="w-full py-2 sm:py-5" data-testid="patient-basics-page" dir={isRTL ? 'rtl' : 'ltr'}>
+            <div className="mx-auto max-w-xl bg-white rounded-3xl border border-slate-200/80 shadow-lg shadow-slate-900/[0.04] overflow-hidden">
+                {/* Classic Soft Header with Visual Stepper */}
+                <div className="px-5 sm:px-7 pt-5 pb-4 bg-gradient-to-br from-[#effaf3] via-white to-[#f0f8ff] border-b border-slate-100">
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                            <img
+                                src={persona.src}
+                                alt={persona.label}
+                                className="w-12 h-12 rounded-2xl object-cover object-top border-2 border-[#b8e4c7] bg-[#f4fbf6] shadow-xs shrink-0 transition-all duration-300"
+                            />
+                            <div>
+                                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#15803d]">
+                                    Health Profile · {persona.label}
                                 </p>
-                                <h2 className="text-lg font-serif font-black tracking-wide text-slate-800 dark:text-white leading-tight">{t.title}</h2>
+                                <h2 className="text-base sm:text-lg font-black text-slate-800 leading-tight">
+                                    Personalize your care
+                                </h2>
                             </div>
                         </div>
-                        <div className={`flex items-center gap-2.5 shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                            <HealthGuardian mood="think" size={40} animate={false} />
-                            <button
-                                onClick={onClose}
-                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${isRTL ? 'flex-row-reverse' : ''}`}
-                            >
-                                <ChevronLeft className="w-4 h-4" />
-                                {t.back}
-                            </button>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
+                        >
+                            Skip
+                        </button>
+                    </div>
+
+                    {/* Interactive Stepper */}
+                    <div className="mt-5 flex items-center justify-between gap-1">
+                        {STEPS.map((s, idx) => {
+                            const completed = s.id < step;
+                            const active = s.id === step;
+                            const Icon = s.Icon;
+                            return (
+                                <div key={s.id} className="flex items-center flex-1 last:flex-none">
+                                    <button
+                                        type="button"
+                                        onClick={() => { if (completed) setStep(s.id); }}
+                                        className={`flex flex-col items-center gap-1 transition-all ${completed ? 'cursor-pointer' : 'cursor-default'}`}
+                                    >
+                                        <span
+                                            className={`w-8 h-8 rounded-full flex items-center justify-center border text-xs font-black transition-all ${
+                                                completed
+                                                    ? 'bg-[#e5f6ea] border-[#a8dcb9] text-[#15803d]'
+                                                    : active
+                                                    ? 'bg-[#dff5e6] border-[#66c285] text-[#0f3d23] ring-4 ring-emerald-100/70'
+                                                    : 'bg-white border-slate-200 text-slate-400'
+                                            }`}
+                                        >
+                                            {completed ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
+                                        </span>
+                                        <span
+                                            className={`text-[9px] font-bold uppercase tracking-wider ${
+                                                active ? 'text-[#15803d]' : completed ? 'text-slate-600' : 'text-slate-400'
+                                            }`}
+                                        >
+                                            {s.label}
+                                        </span>
+                                    </button>
+                                    {idx < STEPS.length - 1 && (
+                                        <div
+                                            className={`h-[2px] flex-1 mx-1.5 -mt-4 rounded-full transition-all ${
+                                                completed ? 'bg-[#8ed9a6]' : 'bg-slate-200'
+                                            }`}
+                                        />
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Live Progress Pills */}
+                    {livePills.length > 0 && (
+                        <div className="mt-4 pt-3 border-t border-slate-100/90 flex flex-wrap gap-1.5">
+                            {livePills.map((pill) => (
+                                <span
+                                    key={pill}
+                                    className="px-2.5 py-0.5 rounded-full bg-white border border-[#ccebd6] text-[10px] font-bold text-[#14532d] dl-fade-in"
+                                >
+                                    {pill}
+                                </span>
+                            ))}
                         </div>
-                    </div>
-                    <div className="mt-4 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                        <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#7ed957] to-[#38b6ff] transition-all duration-300"
-                            style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
-                        />
-                    </div>
-                    <div className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">{subtitle}</p>
-                        <span className={`flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-[#3aa93f] dark:text-[#7ed957] ${isRTL ? 'flex-row-reverse' : ''}`}>
-                            <Lock className="w-3 h-3" />
-                            {t.trustNote}
-                        </span>
-                    </div>
+                    )}
                 </div>
 
-                {/* Classic gold double rule */}
-                <div className="h-[3px] bg-[#b8945f]" />
-                <div className="h-px bg-[#b8945f]/45" />
-
-                {/* Body: questions + live passport */}
-                <div className={`flex flex-col lg:flex-row flex-1 ${isRTL ? 'lg:flex-row-reverse' : ''}`}>
-                    {/* Questions */}
-                    <div className="lg:w-[55%] p-6 sm:p-8">
-                        {step === 1 && (
+                {/* Step Content */}
+                <div key={step} className="px-5 sm:px-7 py-6 space-y-5 dl-fade-in">
+                    {step === 1 && (
+                        <div className="space-y-5">
                             <div>
-                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q1}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help1}</p>
-                                <div className="grid grid-cols-3 gap-3">
-                                    {GENDERS.map((g) => (
-                                        <button
-                                            key={g.id}
-                                            onClick={() => setGender(g.id)}
-                                            className={`rounded-2xl border-2 py-5 flex flex-col items-center gap-2 transition-all ${gender === g.id
-                                                ? 'border-[#7ed957] bg-[#7ed957]/10'
-                                                : 'border-slate-200 dark:border-slate-700 hover:border-[#38b6ff]'}`}
-                                        >
-                                            <User className={`w-6 h-6 ${gender === g.id ? 'text-[#7ed957]' : 'text-slate-400'}`} />
-                                            <span className={`text-xs font-black uppercase tracking-wide ${gender === g.id ? 'text-slate-800 dark:text-white' : 'text-slate-500'}`}>
-                                                {t[g.key]}
-                                            </span>
-                                        </button>
-                                    ))}
+                                <h3 className="text-xl font-black text-slate-800 tracking-tight">
+                                    Hi {firstName}, let&apos;s start simple
+                                </h3>
+                                <p className="text-xs text-slate-500 mt-1">
+                                    This helps doctors match safe medicines &amp; accurate doses for you.
+                                </p>
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                    How do you identify?
+                                </label>
+                                <div className="grid grid-cols-3 gap-2.5">
+                                    {GENDERS.map((g) => {
+                                        const active = gender === g.id;
+                                        const preview = getPersonaPortrait(g.id, age);
+                                        return (
+                                            <button
+                                                key={g.id}
+                                                type="button"
+                                                onClick={() => setGender(g.id)}
+                                                className={`group rounded-2xl border py-3 px-2 flex flex-col items-center gap-2 transition-all active:scale-[0.97] ${
+                                                    active
+                                                        ? 'bg-[#e7f6ec] border-[#8fd4a5] text-[#0f3d23] shadow-sm shadow-emerald-900/5 ring-2 ring-[#b2e2c2]/70'
+                                                        : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:border-emerald-200 hover:bg-[#f6fcf8]'
+                                                }`}
+                                            >
+                                                {g.id === 'other' ? (
+                                                    <span
+                                                        className={`w-14 h-14 rounded-full flex items-center justify-center border-2 transition-colors ${
+                                                            active ? 'bg-white border-[#8fd4a5] text-[#15803d]' : 'bg-white border-slate-200 text-slate-400 group-hover:text-emerald-600'
+                                                        }`}
+                                                    >
+                                                        <User className="w-6 h-6" />
+                                                    </span>
+                                                ) : (
+                                                    <img
+                                                        src={preview.src}
+                                                        alt={g.en}
+                                                        className={`w-14 h-14 rounded-full object-cover object-top border-2 bg-[#f4fbf6] transition-all ${
+                                                            active ? 'border-[#16a34a] scale-105' : 'border-white group-hover:border-emerald-200'
+                                                        }`}
+                                                    />
+                                                )}
+                                                <span className="text-xs font-extrabold">{g[activeLang] || g.en}</span>
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
-                        )}
 
-                        {step === 2 && (
-                            <div>
-                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q2}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help2}</p>
-                                <div className="relative max-w-[16rem]">
+                            <div className="space-y-2">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                    Your age
+                                </label>
+                                <div className="flex items-center gap-3">
                                     <input
                                         type="number"
                                         inputMode="numeric"
@@ -557,205 +649,335 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                         max={120}
                                         value={age}
                                         onChange={(e) => setAge(e.target.value)}
-                                        placeholder="25"
-                                        className={`${inputCls} pr-20`}
-                                        autoFocus
+                                        placeholder="28"
+                                        className="w-28 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xl font-black text-slate-800 text-center focus:outline-none focus:bg-white focus:border-emerald-300"
                                     />
-                                    <span className={`absolute top-1/2 -translate-y-1/2 text-sm font-black text-slate-400 ${isRTL ? 'left-5' : 'right-5'}`}>
-                                        {t.years}
-                                    </span>
+                                    <span className="text-xs font-bold text-slate-500">years old</span>
                                 </div>
-                                <p className="mt-4 flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
-                                    <Lightbulb className="w-4 h-4 text-[#38b6ff] shrink-0" />
-                                    {t.estimateHint}
-                                </p>
-                            </div>
-                        )}
-
-                        {step === 3 && (
-                            <div>
-                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q3}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help3}</p>
-                                <div className="grid grid-cols-2 gap-3 max-w-[20rem]">
-                                    <div>
-                                        <input
-                                            type="number"
-                                            inputMode="numeric"
-                                            min={0}
-                                            max={8}
-                                            value={feet}
-                                            onChange={(e) => setFeet(e.target.value)}
-                                            placeholder="5"
-                                            className={inputCls}
-                                            autoFocus
-                                        />
-                                        <p className="mt-2 text-center text-[11px] font-black uppercase tracking-widest text-slate-400">{t.feet}</p>
-                                    </div>
-                                    <div>
-                                        <input
-                                            type="number"
-                                            inputMode="numeric"
-                                            min={0}
-                                            max={11}
-                                            value={inches}
-                                            onChange={(e) => setInches(e.target.value)}
-                                            placeholder="6"
-                                            className={inputCls}
-                                        />
-                                        <p className="mt-2 text-center text-[11px] font-black uppercase tracking-widest text-slate-400">{t.inches}</p>
-                                    </div>
-                                </div>
-                                <p className="mt-4 flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
-                                    <Lightbulb className="w-4 h-4 text-[#38b6ff] shrink-0" />
-                                    {t.estimateHint}
-                                </p>
-                            </div>
-                        )}
-
-                        {step === 4 && (
-                            <div>
-                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q4}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help4}</p>
-                                <div className="relative max-w-[16rem]">
-                                    <input
-                                        type="number"
-                                        inputMode="decimal"
-                                        min={1}
-                                        max={400}
-                                        value={weight}
-                                        onChange={(e) => setWeight(e.target.value)}
-                                        placeholder="70"
-                                        className={`${inputCls} pr-16`}
-                                        autoFocus
-                                    />
-                                    <span className={`absolute top-1/2 -translate-y-1/2 text-sm font-black text-slate-400 ${isRTL ? 'left-5' : 'right-5'}`}>
-                                        {t.kg}
-                                    </span>
-                                </div>
-                                <p className="mt-4 flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
-                                    <Lightbulb className="w-4 h-4 text-[#38b6ff] shrink-0" />
-                                    {t.estimateHint}
-                                </p>
-                            </div>
-                        )}
-
-                        {step === 5 && (
-                            <div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-base font-black text-slate-800 dark:text-white">{t.q5}</p>
-                                    <span className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/30 text-[#0b6ea8] dark:text-[#38b6ff] text-[9px] font-black uppercase tracking-widest border border-blue-100 dark:border-blue-900/40">
-                                        {t.optional}
-                                    </span>
-                                </div>
-                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help5}</p>
-                                <div className="grid grid-cols-4 gap-2.5 max-w-[22rem]">
-                                    {BLOOD_GROUPS.map((bg) => (
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                    {AGE_QUICK.map((preset) => (
                                         <button
-                                            key={bg}
-                                            onClick={() => setBlood(bg)}
-                                            className={`py-3.5 rounded-xl border-2 text-sm font-black transition-all flex items-center justify-center gap-1 ${blood === bg
-                                                ? 'border-[#38b6ff] bg-[#38b6ff]/10 text-[#0b6ea8] dark:text-[#38b6ff]'
-                                                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#38b6ff]'}`}
+                                            key={preset}
+                                            type="button"
+                                            onClick={() => setAge(String(preset))}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                                                age === String(preset)
+                                                    ? 'bg-[#e7f6ec] border-[#a8dcb9] text-[#14532d]'
+                                                    : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                                            }`}
                                         >
-                                            {blood === bg && <Check className="w-3.5 h-3.5" />}
-                                            {bg}
+                                            {preset}
                                         </button>
                                     ))}
                                 </div>
-                                <button
-                                    onClick={() => setBlood('')}
-                                    className={`mt-4 px-4 py-2.5 rounded-xl border-2 text-[11px] font-black uppercase tracking-widest transition-all ${!blood
-                                        ? 'border-[#7ed957] bg-[#7ed957]/10 text-[#3aa93f] dark:text-[#7ed957]'
-                                        : 'border-slate-200 dark:border-slate-700 text-slate-400 hover:border-[#7ed957]'}`}
-                                >
-                                    <span className="flex items-center gap-1.5">
-                                        {!blood && <Check className="w-3.5 h-3.5" />}
-                                        {t.dontKnow}
+                            </div>
+                        </div>
+                    )}
+
+                    {step === 2 && (
+                        <div className="space-y-5">
+                            <div>
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-xl font-black text-slate-800 tracking-tight">
+                                        Height &amp; weight
+                                    </h3>
+                                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
+                                        Optional
                                     </span>
-                                </button>
+                                </div>
+                                <p className="text-xs text-slate-500 mt-1">
+                                    A rough estimate is perfect — doctors use it for safe prescriptions.
+                                </p>
                             </div>
-                        )}
 
-                        {step === 6 && (
-                            <div>
-                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q6}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help6}</p>
-                                {chipList(CONDITIONS, conditions, toggleIn(setConditions))}
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="rounded-2xl bg-[#f7fbf8] border border-emerald-100 p-4 space-y-2.5">
+                                    <label className="text-[11px] font-extrabold text-[#15803d] uppercase tracking-wider">
+                                        Height
+                                    </label>
+                                    <div className="flex gap-2">
+                                        <div className="flex-1">
+                                            <input
+                                                type="number"
+                                                inputMode="numeric"
+                                                min={0}
+                                                max={8}
+                                                value={feet}
+                                                onChange={(e) => setFeet(e.target.value)}
+                                                placeholder="5"
+                                                className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center text-lg font-black text-slate-800 focus:outline-none focus:border-emerald-300"
+                                            />
+                                            <span className="block text-center text-[10px] font-bold text-slate-400 mt-1">ft</span>
+                                        </div>
+                                        <div className="flex-1">
+                                            <input
+                                                type="number"
+                                                inputMode="numeric"
+                                                min={0}
+                                                max={11}
+                                                value={inches}
+                                                onChange={(e) => setInches(e.target.value)}
+                                                placeholder="7"
+                                                className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center text-lg font-black text-slate-800 focus:outline-none focus:border-emerald-300"
+                                            />
+                                            <span className="block text-center text-[10px] font-bold text-slate-400 mt-1">in</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="rounded-2xl bg-[#f5faff] border border-sky-100 p-4 space-y-2.5">
+                                    <label className="text-[11px] font-extrabold text-[#0369a1] uppercase tracking-wider">
+                                        Weight
+                                    </label>
+                                    <div>
+                                        <input
+                                            type="number"
+                                            inputMode="decimal"
+                                            min={1}
+                                            max={400}
+                                            value={weight}
+                                            onChange={(e) => setWeight(e.target.value)}
+                                            placeholder="68"
+                                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-lg font-black text-slate-800 focus:outline-none focus:border-sky-300"
+                                        />
+                                        <span className="block text-center text-[10px] font-bold text-slate-400 mt-1">kg</span>
+                                    </div>
+                                </div>
                             </div>
-                        )}
 
-                        {step === 7 && (
+                            {bmi && bmi >= 10 && bmi <= 65 && (
+                                <div className="flex items-center justify-between rounded-xl bg-[#f2fbf5] border border-[#ccebd6] px-4 py-2.5 dl-fade-in">
+                                    <span className="text-xs font-semibold text-[#14532d]">
+                                        Estimated BMI (for your doctor&apos;s reference)
+                                    </span>
+                                    <span className="text-sm font-black text-[#15803d] tabular-nums">{bmi}</span>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {step === 3 && (
+                        <div className="space-y-4">
                             <div>
-                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q7}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help7}</p>
-                                {chipList(ALLERGIES, allergies, toggleIn(setAllergies))}
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-xl font-black text-slate-800 tracking-tight">
+                                        Your blood group
+                                    </h3>
+                                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
+                                        Optional
+                                    </span>
+                                </div>
+                                <p className="text-xs text-slate-500 mt-1">
+                                    Saves precious time in emergencies. Don&apos;t know? Skip effortlessly!
+                                </p>
                             </div>
-                        )}
 
-                        {step === 8 && (
-                            <div>
-                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q8}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help8}</p>
-                                {chipList(MEDICINES, medicines, toggleIn(setMedicines))}
+                            <div className="grid grid-cols-4 gap-2.5">
+                                {BLOOD_GROUPS.map((bg) => {
+                                    const active = blood === bg;
+                                    return (
+                                        <button
+                                            key={bg}
+                                            type="button"
+                                            onClick={() => setBlood(active ? '' : bg)}
+                                            className={`py-3.5 rounded-xl border text-sm font-black transition-all active:scale-[0.96] flex flex-col items-center gap-0.5 ${
+                                                active
+                                                    ? 'bg-rose-50 border-rose-200 text-rose-700 shadow-xs'
+                                                    : 'bg-slate-50/70 border-slate-200 text-slate-700 hover:border-rose-200 hover:bg-rose-50/30'
+                                            }`}
+                                        >
+                                            <Droplets className={`w-3.5 h-3.5 ${active ? 'text-rose-500' : 'text-slate-300'}`} />
+                                            <span>{bg}</span>
+                                        </button>
+                                    );
+                                })}
                             </div>
-                        )}
 
-                        {step === 9 && (
+                            <button
+                                type="button"
+                                onClick={() => setBlood('')}
+                                className={`w-full py-2.5 rounded-xl border text-xs font-bold transition-all ${
+                                    !blood
+                                        ? 'bg-[#e7f6ec] border-[#b2e2c2] text-[#14532d]'
+                                        : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                                }`}
+                            >
+                                {!blood && <Check className="w-3.5 h-3.5 inline mr-1 -mt-0.5 text-[#16a34a]" />}
+                                I&apos;m not sure — skip for now
+                            </button>
+                        </div>
+                    )}
+
+                    {step === 4 && (
+                        <div className="space-y-3.5">
                             <div>
-                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q9}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help9}</p>
-                                <div className="rounded-2xl border-2 border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-                                    {reviewRows.map((row) => (
-                                        <div key={row.label} className="flex items-center justify-between gap-3 px-4 py-3">
+                                <h3 className="text-xl font-black text-slate-800 tracking-tight flex items-center gap-2">
+                                    <Sparkles className="w-5 h-5 text-[#16a34a]" />
+                                    Quick health check
+                                </h3>
+                                <p className="text-xs text-slate-500 mt-1">
+                                    Smart questions — we only ask more if you tap <strong>Yes</strong>.
+                                </p>
+                            </div>
+
+                            {renderSmartToggle({
+                                Icon: HeartPulse,
+                                iconBg: 'bg-[#e7f6ec] text-[#15803d]',
+                                question: 'Any ongoing health condition?',
+                                hint: 'Sugar, blood pressure, asthma, thyroid, etc.',
+                                answer: hasConditions,
+                                onAnswer: setHasConditions,
+                                options: CONDITION_OPTIONS,
+                                selected: conditions,
+                                onToggle: (item) => toggleItem(item, setConditions),
+                                customValue: customCondition,
+                                onCustomChange: setCustomCondition,
+                                onAddCustom: () => addCustom(customCondition, setConditions, setCustomCondition),
+                                customPlaceholder: 'Type another condition...',
+                                noLabel: "No, I'm healthy",
+                                yesLabel: 'Yes, add details',
+                                cheerNote: "Great! We'll keep this noted as healthy.",
+                            })}
+
+                            {renderSmartToggle({
+                                Icon: ShieldAlert,
+                                iconBg: 'bg-amber-50 text-amber-600',
+                                question: 'Any allergies?',
+                                hint: 'Foods, medicines, or dust that trigger a reaction.',
+                                answer: hasAllergies,
+                                onAnswer: setHasAllergies,
+                                options: ALLERGY_OPTIONS,
+                                selected: allergies,
+                                onToggle: (item) => toggleItem(item, setAllergies),
+                                customValue: customAllergy,
+                                onCustomChange: setCustomAllergy,
+                                onAddCustom: () => addCustom(customAllergy, setAllergies, setCustomAllergy),
+                                customPlaceholder: 'Type another allergy...',
+                                noLabel: 'No allergies',
+                                yesLabel: 'Yes, I have',
+                                cheerNote: 'Noted — no known allergies.',
+                            })}
+
+                            {renderSmartToggle({
+                                Icon: Pill,
+                                iconBg: 'bg-[#eaf5fc] text-[#0369a1]',
+                                question: 'Do you take daily medicine?',
+                                hint: 'Helps your doctor avoid medicine clashes.',
+                                answer: hasMedicines,
+                                onAnswer: setHasMedicines,
+                                options: MEDICINE_OPTIONS,
+                                selected: medicines,
+                                onToggle: (item) => toggleItem(item, setMedicines),
+                                customValue: customMedicine,
+                                onCustomChange: setCustomMedicine,
+                                onAddCustom: () => addCustom(customMedicine, setMedicines, setCustomMedicine),
+                                customPlaceholder: 'Type medicine name...',
+                                noLabel: 'No daily meds',
+                                yesLabel: 'Yes, add meds',
+                                cheerNote: 'Got it — no daily medications.',
+                            })}
+                        </div>
+                    )}
+
+                    {step === 5 && (
+                        <div className="space-y-4">
+                            <div>
+                                <h3 className="text-xl font-black text-slate-800 tracking-tight">
+                                    Your classic health card
+                                </h3>
+                                <p className="text-xs text-slate-500 mt-1">
+                                    Clean, private, and ready for every doctor visit. Tap any edit icon to tweak.
+                                </p>
+                            </div>
+
+                            {/* Classic Editorial Summary Card */}
+                            <div className="rounded-2xl border border-[#cde5d5] bg-gradient-to-br from-[#f8fcf9] to-white overflow-hidden shadow-xs">
+                                <div className="px-4 py-3.5 bg-[#e7f6ec]/75 border-b border-[#d4ecdc] flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <img
+                                            src={persona.src}
+                                            alt={persona.label}
+                                            className="w-12 h-12 rounded-full object-cover object-top border-2 border-white shadow-xs bg-[#f4fbf6] shrink-0"
+                                        />
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-black text-[#0f3d23] truncate">{fullName}</p>
+                                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#15803d]">
+                                                {persona.label} · DocLink
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#b2e2c2] text-[10px] font-bold text-[#15803d] shrink-0">
+                                        <ShieldCheck className="w-3.5 h-3.5" /> Ready
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-slate-100">
+                                    {summaryRows.map((row) => (
+                                        <div
+                                            key={row.label}
+                                            className="bg-white px-4 py-3 flex items-center justify-between gap-2"
+                                        >
                                             <div className="min-w-0">
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">{row.label}</span>
-                                                <span className="text-sm font-black text-slate-800 dark:text-white">{row.value || <span className="text-slate-300 dark:text-slate-600">{t.notSet}</span>}</span>
+                                                <span className="block text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">
+                                                    {row.label}
+                                                </span>
+                                                <span className="block text-xs font-bold text-slate-700 truncate mt-0.5">
+                                                    {row.value}
+                                                </span>
                                             </div>
                                             <button
+                                                type="button"
                                                 onClick={() => setStep(row.go)}
-                                                className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-[#0b6ea8] dark:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors shrink-0"
+                                                className="p-1.5 rounded-lg text-slate-400 hover:text-[#15803d] hover:bg-[#e7f6ec] transition-colors shrink-0"
+                                                aria-label={`Edit ${row.label}`}
                                             >
-                                                {t.edit}
+                                                <Edit3 className="w-3.5 h-3.5" />
                                             </button>
                                         </div>
                                     ))}
                                 </div>
-                                <p className="mt-4 flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
-                                    <HeartPulse className="w-4 h-4 text-[#7ed957] shrink-0" />
-                                    {t.help9}
-                                </p>
                             </div>
-                        )}
-                    </div>
 
-                    {/* Live passport */}
-                    <div className={`lg:w-[45%] bg-[#f6f2e9] dark:bg-slate-900/40 border-slate-100 dark:border-slate-800 p-6 flex items-start justify-center ${isRTL ? 'lg:border-r' : 'lg:border-l'} border-t lg:border-t-0`}>
-                        <div className="w-full max-w-sm lg:sticky lg:top-0">
-                            {passportCard}
+                            <div className="flex items-center gap-2 rounded-xl bg-[#f2fbf5] border border-[#d6f2df] px-3.5 py-2.5 text-xs text-[#14532d] font-medium">
+                                <Lock className="w-3.5 h-3.5 shrink-0 text-[#15803d]" />
+                                Private &amp; encrypted — only shared with doctors you choose.
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </div>
 
-                {/* Footer */}
-                <div className={`px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 bg-white dark:bg-slate-950 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                {/* Classic Balanced Footer */}
+                <div className="px-5 sm:px-7 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3">
                     <button
-                        onClick={() => (step > 1 ? setStep(step - 1) : onClose?.())}
+                        type="button"
                         disabled={saving}
-                        className={`flex items-center gap-1.5 px-4 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all disabled:opacity-50 ${isRTL ? 'flex-row-reverse' : ''}`}
+                        onClick={() => (step > 1 ? setStep(step - 1) : onClose?.())}
+                        className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors disabled:opacity-50"
                     >
                         {step > 1 && <ChevronLeft className="w-4 h-4" />}
-                        {step > 1 ? t.back : t.later}
+                        {step > 1 ? 'Back' : 'Cancel'}
                     </button>
+
                     <button
-                        onClick={next}
+                        type="button"
                         disabled={saving}
-                        className={`flex items-center gap-1.5 px-6 py-3 rounded-xl bg-[#7ed957] text-[#123008] text-[11px] font-black uppercase tracking-widest hover:brightness-95 active:scale-95 transition-all disabled:opacity-60 ${isRTL ? 'flex-row-reverse' : ''}`}
+                        onClick={() => saveProgress(step === STEPS.length ? 'finish' : step + 1)}
+                        className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#dff5e6] hover:bg-[#cdeed7] border border-[#9fd9b2] text-[#0f3d23] text-xs font-black uppercase tracking-wider transition-all active:scale-95 disabled:opacity-50 shadow-xs"
                     >
-                        {step === TOTAL_STEPS ? (saving ? t.saving : t.save) : (saving ? t.saving : t.next)}
-                        {step < TOTAL_STEPS && !saving && <ChevronRight className="w-4 h-4" />}
+                        {saving
+                            ? 'Saving...'
+                            : step === STEPS.length
+                            ? 'Save Health Profile'
+                            : 'Continue'}
+                        {!saving && step < STEPS.length && <ChevronRight className="w-4 h-4" />}
                     </button>
                 </div>
             </div>
+
+            <style>{`
+                .dl-fade-in { animation: dlFadeIn .28s ease-out both; }
+                @keyframes dlFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+            `}</style>
         </div>
     );
 }
