@@ -17,7 +17,8 @@ import {
   Star,
   Sparkles,
   AlertTriangle,
-  CalendarDays
+  CalendarDays,
+  HeartPulse
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import BookingModal from "../../components/patient/BookingModal";
@@ -65,7 +66,7 @@ const translations = {
     elite: "Professional Elite",
     eliteMobile: "Elite",
     appointments: "Appointments",
-    passport: "Passport",
+    passport: "My Records",
     profile: "Profile",
     searchPlaceholderMobile: "Search doctors...",
     healthVault: "Health Vault",
@@ -131,7 +132,7 @@ const translations = {
     elite: "بہترین ڈاکٹرز",
     eliteMobile: "بہترین",
     appointments: "اپوائنٹمنٹس",
-    passport: "پاسپورٹ",
+    passport: "طبی پاسپورٹ",
     profile: "پروفائل",
     searchPlaceholderMobile: "ڈاکٹر تلاش کریں...",
     healthVault: "صحت والٹ",
@@ -197,7 +198,7 @@ const translations = {
     elite: "بهترين ڊاڪٽر",
     eliteMobile: "بهترين",
     appointments: "اپائنٽمينٽس",
-    passport: "پاسپورٽ",
+    passport: "طبي پاسپورٽ",
     profile: "پروفائل",
     searchPlaceholderMobile: "ڊاڪٽر ڳوليو...",
     healthVault: "صحت والٽ",
@@ -1104,6 +1105,20 @@ const PatientDashboard = () => {
                     {todayLabel}
                   </span>
                 </div>
+
+                {/* My Records — pinned to the top bar beside the date so a user
+                    can reach their files from any view without hunting through
+                    the sidebar. */}
+                {isLoggedIn && (
+                  <button
+                    type="button"
+                    onClick={() => { setCurrentView('passport'); window.location.hash = 'passport'; }}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7ed957]/10 hover:bg-[#7ed957]/25 border border-[#7ed957]/50 text-[#3f8f24] dark:text-[#7ed957] text-[10px] font-black uppercase tracking-widest shadow-sm active:scale-95 transition-all whitespace-nowrap"
+                  >
+                    <HeartPulse className="w-3.5 h-3.5" />
+                    {t.passport}
+                  </button>
+                )}
 
                 {isLoggedIn ? (
                   <>
