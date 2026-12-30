@@ -4,7 +4,6 @@ import {
     AlertCircle,
     Bot,
     Calendar,
-    CalendarDays,
     CalendarPlus,
     CheckCircle2,
     ChevronRight,
@@ -248,17 +247,6 @@ const PatientHomeDashboard = ({
         }
         return days;
     }, []);
-
-    const apptsByDay = useMemo(() => {
-        const map = new Map();
-        (appointments || []).forEach((a) => {
-            if (a.status !== 'pending' && a.status !== 'confirmed') return;
-            const key = dayKey(a.appointmentDate || a.preferredDate);
-            if (!key) return;
-            map.set(key, [...(map.get(key) || []), a]);
-        });
-        return map;
-    }, [appointments]);
 
     // Confirmed visit happening today → show the live clinic queue.
     const todayConfirmed = useMemo(
@@ -504,64 +492,6 @@ const PatientHomeDashboard = ({
                     </div>
                 )}
             </div>
-
-            {/* ── Week agenda strip ────────────────────────────── */}
-            {isLoggedIn && (
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3.5">
-                    <div className="flex items-center justify-between mb-3">
-                        <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-600">
-                            <CalendarDays className="w-4 h-4 text-[#1a8fd4]" />
-                            {t('This week')}
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => onNavigate?.('appointments')}
-                            className="text-[9px] font-black uppercase tracking-widest text-[#1a8fd4] hover:underline inline-flex items-center gap-1"
-                        >
-                            {t('Calendar')} <ChevronRight className="w-3 h-3" />
-                        </button>
-                    </div>
-                    <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-                        {weekDays.map((day) => {
-                            const dayAppts = apptsByDay.get(day.key) || [];
-                            const has = dayAppts.length > 0;
-                            return (
-                                <button
-                                    key={day.key}
-                                    type="button"
-                                    disabled={!has}
-                                    onClick={() => onNavigate?.('appointments')}
-                                    className={`rounded-xl border p-1.5 sm:p-2 text-center transition-all ${
-                                        has
-                                            ? 'border-[#38b6ff]/40 bg-[#38b6ff]/5 hover:bg-[#38b6ff]/10 hover:-translate-y-0.5 shadow-sm'
-                                            : 'border-slate-100 bg-slate-50/60 cursor-default'
-                                    } ${day.isToday ? 'ring-2 ring-[#7ed957] ring-offset-1' : ''}`}
-                                >
-                                    <span
-                                        className={`block text-[8px] font-black uppercase tracking-widest truncate ${
-                                            has ? 'text-[#1a8fd4]' : 'text-slate-400'
-                                        }`}
-                                    >
-                                        {day.isToday ? t('Today') : day.weekday}
-                                    </span>
-                                    <span
-                                        className={`block text-base font-black leading-none mt-0.5 ${
-                                            has ? 'text-slate-800' : 'text-slate-400'
-                                        }`}
-                                    >
-                                        {day.dayNum}
-                                    </span>
-                                    <span className="flex items-center justify-center gap-0.5 h-3 mt-1">
-                                        {dayAppts.slice(0, 3).map((a) => (
-                                            <i key={a._id} className="w-1.5 h-1.5 rounded-full bg-[#7ed957]" />
-                                        ))}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
 
             {/* ── Main grid ───────────────────────────────────── */}
             {/* The right rail (queue / attention / activity) only exists for
