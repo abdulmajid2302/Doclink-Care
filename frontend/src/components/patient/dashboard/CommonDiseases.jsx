@@ -15,7 +15,7 @@ const DiseaseCard = ({ d, L, t, onOpen, className = '' }) => (
     <button
         type="button"
         onClick={() => onOpen(d)}
-        className={`group text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-lg hover:border-[#8fd1a6] dark:hover:border-emerald-700 transition-all duration-500 flex flex-col ${className}`}
+        className={`group text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-lg hover:border-[#9bd86e] dark:hover:border-[#7ed957] transition-all duration-500 flex flex-col ${className}`}
     >
         <div className="aspect-[4/3] bg-slate-100 dark:bg-slate-800 overflow-hidden relative">
             <img
@@ -41,7 +41,7 @@ const DiseaseCard = ({ d, L, t, onOpen, className = '' }) => (
                 </p>
             )}
             <div className="mt-auto pt-2.5">
-                <span className="inline-block max-w-full truncate px-2.5 py-0.5 rounded-full bg-[#e7f6ec] dark:bg-emerald-950/50 border border-[#ccebd6] dark:border-emerald-900 text-[10px] font-bold text-[#15803d] dark:text-emerald-300">
+                <span className="inline-block max-w-full truncate px-2.5 py-0.5 rounded-full bg-[#ebf8dc] dark:bg-[#7ed957]/15 border border-[#cce9b5] dark:border-[#7ed957]/30 text-[10px] font-bold text-[#4e9e2f] dark:text-[#7ed957]">
                     {t(d.specialty)}
                 </span>
             </div>
@@ -118,7 +118,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                         id="common-diseases-title"
                         className="scroll-mt-32 text-xl sm:text-2xl font-black text-slate-800 dark:text-white tracking-tight"
                     >
-                        {t('Common')} <span className="text-[#15803d] dark:text-emerald-400">{t('Diseases')}</span>
+                        {t('Common')} <span className="text-[#4e9e2f] dark:text-[#7ed957]">{t('Diseases')}</span>
                     </h3>
                     <p className="mt-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                         {t('Tap a condition to see its signs and find the right specialist.')}
@@ -138,7 +138,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                     <button
                         type="button"
                         onClick={() => setShowAll((v) => !v)}
-                        className="px-4 py-2 rounded-xl bg-[#e7f6ec] hover:bg-[#d7f0df] dark:bg-emerald-950/50 border border-[#b2e2c2] dark:border-emerald-800 text-[#0f3d23] dark:text-emerald-300 text-xs font-bold transition-colors"
+                        className="px-4 py-2 rounded-xl bg-[#ebf8dc] hover:bg-[#d1eea9] dark:bg-[#7ed957]/15 border border-[#b8e392] dark:border-[#7ed957]/40 text-[#2c5e19] dark:text-[#7ed957] text-xs font-bold transition-colors"
                     >
                         {showAll ? t('Show fewer') : t('See all {n}', { n: COMMON_DISEASES.length })}
                     </button>
@@ -155,7 +155,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={t('Search a disease or symptom (e.g. fever, cough)')}
                             aria-label={t('Search diseases')}
-                            className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm text-slate-800 dark:text-slate-100 outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-[#6dc68a] transition-colors"
+                            className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-sm text-slate-800 dark:text-slate-100 outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-[#7ed957] transition-colors"
                         />
                         {query && (
                             <button
@@ -182,8 +182,8 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                                     }}
                                     className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors ${
                                         active
-                                            ? 'bg-[#dff5e6] border-[#8fd1a6] text-[#0f3d23]'
-                                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#8fd1a6] hover:text-[#15803d]'
+                                            ? 'bg-[#dff4c5] border-[#9bd86e] text-[#2c5e19]'
+                                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#9bd86e] hover:text-[#4e9e2f]'
                                     }`}
                                 >
                                     {t(s)}
@@ -224,7 +224,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                     <button
                         type="button"
                         onClick={clearFilters}
-                        className="mt-3 px-4 py-2 rounded-xl bg-[#e7f6ec] border border-[#b2e2c2] text-[#0f3d23] text-xs font-bold hover:bg-[#d7f0df] transition-colors"
+                        className="mt-3 px-4 py-2 rounded-xl bg-[#ebf8dc] border border-[#b8e392] text-[#2c5e19] text-xs font-bold hover:bg-[#d1eea9] transition-colors"
                     >
                         {t('Show all')}
                     </button>
@@ -292,7 +292,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
 
                         <div className="flex-1 overflow-y-auto p-5 space-y-4">
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#15803d]">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#4e9e2f]">
                                     {L(open).system}
                                 </p>
                                 <h4 id="disease-dialog-title" className="text-xl font-black text-slate-900 dark:text-white tracking-tight mt-0.5">
@@ -310,7 +310,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                                 <ul className="space-y-1.5">
                                     {L(open).symptoms.map((s) => (
                                         <li key={s} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
-                                            <CheckCircle2 className="w-4 h-4 text-[#16a34a] shrink-0 mt-0.5" />
+                                            <CheckCircle2 className="w-4 h-4 text-[#7ed957] shrink-0 mt-0.5" />
                                             <span>{s}</span>
                                         </li>
                                     ))}
@@ -338,7 +338,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                                     setOpen(null);
                                     onFindDoctors?.(d);
                                 }}
-                                className="w-full py-3 rounded-xl bg-[#dff5e6] hover:bg-[#cdeed7] border border-[#8fd1a6] text-[#0f3d23] font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors"
+                                className="w-full py-3 rounded-xl bg-[#dff4c5] hover:bg-[#d1eea9] border border-[#9bd86e] text-[#2c5e19] font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors"
                             >
                                 <Search className="w-4 h-4" />
                                 {t('Find a {specialty} doctor', { specialty: t(open.specialty) })}

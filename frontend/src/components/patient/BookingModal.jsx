@@ -494,8 +494,8 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                 <>
                                     <div className="space-y-3">
                                         <div className={`flex items-center gap-2 ${isUrdu ? 'flex-row-reverse' : ''}`}>
-                                            <div className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center">
-                                                <Calendar className="w-3 h-3 text-emerald-500" />
+                                            <div className="w-6 h-6 rounded-lg bg-[#f4fced] dark:bg-[#7ed957]/15 flex items-center justify-center">
+                                                <Calendar className="w-3 h-3 text-[#7ed957]" />
                                             </div>
                                             <h3 className="text-[10px] font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">{t.selectDate}</h3>
                                         </div>
@@ -607,9 +607,9 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
 
                     {step === 1 && (
                         <div className={`p-6 space-y-5 animate-in fade-in slide-in-from-right-4 duration-300 ${isLocal ? 'text-right' : ''}`}>
-                            <div className={`bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-3xl border border-emerald-100 dark:border-emerald-900/20 flex gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                <CheckCircle className="w-4 h-4 text-emerald-500 mt-0.5" />
-                                <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold leading-relaxed">
+                            <div className={`bg-[#f4fced] dark:bg-[#7ed957]/10 p-4 rounded-3xl border border-[#cce9b5] dark:border-[#7ed957]/25 flex gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                <CheckCircle className="w-4 h-4 text-[#7ed957] mt-0.5" />
+                                <p className="text-xs text-[#2c5e19] dark:text-[#7ed957] font-semibold leading-relaxed">
                                     {t.appointmentConfirmed} {isLocal ? '' : ' Dr. '} {translateName(doctorNameOnly, activeLang)} {isLocal ? (isUrdu ? 'ڈاکٹر' : 'ڊاڪٽر') : ''}
                                 </p>
                             </div>
@@ -656,18 +656,18 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
 
                             {/* Personal Health note + strictly optional uploaded reports checkbox */}
                             <div className="space-y-2.5">
-                                <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#f4fbf6] border border-[#d6ecdd] text-[11px] font-medium text-slate-600">
-                                    <span className="mt-0.5 text-[#15803d] font-black">✓</span>
+                                <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#f4fced] border border-[#cce9b5] text-[11px] font-medium text-slate-600">
+                                    <span className="mt-0.5 text-[#4e9e2f] font-black">✓</span>
                                     <span>
                                         Your <strong className="text-slate-800">Personal Health</strong> (age, blood group, conditions, allergies &amp; daily medicines) is automatically visible to your booked doctor.
                                     </span>
                                 </div>
-                                <label className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${sharePassport ? 'bg-[#effaf3] border-[#b2e2c2]' : 'bg-slate-50 border-slate-200'}`}>
+                                <label className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${sharePassport ? 'bg-[#f4fced] border-[#b8e392]' : 'bg-slate-50 border-slate-200'}`}>
                                     <input
                                         type="checkbox"
                                         checked={sharePassport}
                                         onChange={(e) => setSharePassport(e.target.checked)}
-                                        className="mt-0.5 h-4 w-4 accent-[#16a34a] rounded"
+                                        className="mt-0.5 h-4 w-4 accent-[#7ed957] rounded"
                                     />
                                     <span className="min-w-0">
                                         <span className="block text-xs font-extrabold text-slate-800">
@@ -732,9 +732,9 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                         <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"></div>
                         <div className={`bg-white dark:bg-slate-900 w-full max-w-sm rounded-[3rem] p-8 shadow-[0_30px_70px_-10px_rgba(0,0,0,0.4)] relative border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-500 ${isLocal ? 'local-font text-right' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
                             <div className="flex flex-col items-center text-center gap-6">
-                                <div className="w-24 h-24 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center relative">
-                                    <CheckCircle className="w-12 h-12 text-emerald-500" />
-                                    <div className="absolute inset-0 rounded-full border-4 border-emerald-500/20 animate-ping"></div>
+                                <div className="w-24 h-24 rounded-full bg-[#f4fced] dark:bg-[#7ed957]/15 flex items-center justify-center relative">
+                                    <CheckCircle className="w-12 h-12 text-[#7ed957]" />
+                                    <div className="absolute inset-0 rounded-full border-4 border-[#7ed957]/30 animate-ping"></div>
                                 </div>
                                 <div className="space-y-2">
                                     <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight italic">{t.requestSent}</h2>
@@ -754,8 +754,8 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                         </div>
                                     </div>
                                     <div className={`flex gap-3 ${isRTL ? 'flex-row-reverse text-right' : 'text-left'}`}>
-                                        <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center shrink-0">
-                                            <Building2 className="w-3.5 h-3.5 text-emerald-500" />
+                                        <div className="w-7 h-7 rounded-lg bg-[#f4fced] dark:bg-[#7ed957]/15 flex items-center justify-center shrink-0">
+                                            <Building2 className="w-3.5 h-3.5 text-[#7ed957]" />
                                         </div>
                                         <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-relaxed italic">
                                             {t.receiptNote}

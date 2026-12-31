@@ -22,6 +22,41 @@
       <image:caption>DocLink Care digital clinic, appointments, and verified medical passport</image:caption>
     </image:image>
     <image:image>
+      <image:loc>https://doclink.life/images/doclink-appointment-booking.jpg</image:loc>
+      <image:title>DocLink Online Doctor Appointment Booking</image:title>
+      <image:caption>Book verified doctors online with instant time slots on DocLink</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/images/doclink-medical-passport.jpg</image:loc>
+      <image:title>DocLink Medical Data Passport</image:title>
+      <image:caption>Secure digital medical records, lab reports, and patient-controlled sharing on DocLink</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/images/doclink-ai-assistant.jpg</image:loc>
+      <image:title>DocLink AI Health Assistant</image:title>
+      <image:caption>Instant AI symptom guidance and doctor recommendations on DocLink</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/images/doclink-verified-doctors.jpg</image:loc>
+      <image:title>DocLink Verified Doctors Team</image:title>
+      <image:caption>Trusted PMDC-verified specialists across Pakistan on DocLink Care</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/images/doclink-live-queue.jpg</image:loc>
+      <image:title>DocLink Live Clinic Queue</image:title>
+      <image:caption>Track your live clinic turn status on your phone with DocLink Care</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/images/doclink-digital-prescription.jpg</image:loc>
+      <image:title>DocLink Digital Prescriptions</image:title>
+      <image:caption>Clear digital prescriptions shared directly between doctor and patient on DocLink</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/og-image.png</image:loc>
+      <image:title>DocLink Care Social Preview</image:title>
+      <image:caption>DocLink Care — Premium Medical Access in Pakistan</image:caption>
+    </image:image>
+    <image:image>
       <image:loc>https://doclink.life/images/favicon.png</image:loc>
       <image:title>DocLink Favicon</image:title>
       <image:caption>DocLink brand icon</image:caption>
@@ -29,12 +64,36 @@
   </url>
   <url>
     <loc>https://doclink.life/patient</loc>
-    <lastmod>2026-12-30</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://doclink.life/images/doclink-doctor-patient.png</image:loc>
       <image:title>Find Verified Doctors on DocLink</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/diseases/heart.jpg</image:loc>
+      <image:title>DocLink Cardiology &amp; Heart Health Guide</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/diseases/diabetes.jpg</image:loc>
+      <image:title>DocLink Diabetes &amp; Endocrinology Guide</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/diseases/lungs.jpg</image:loc>
+      <image:title>DocLink Lungs &amp; Asthma Care Guide</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/diseases/child.jpg</image:loc>
+      <image:title>DocLink Pediatrics &amp; Child Care Guide</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/diseases/skin.jpg</image:loc>
+      <image:title>DocLink Dermatology &amp; Skin Health Guide</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/diseases/maternity.jpg</image:loc>
+      <image:title>DocLink Women's Health &amp; Maternity Guide</image:title>
     </image:image>
   </url>
   <url>

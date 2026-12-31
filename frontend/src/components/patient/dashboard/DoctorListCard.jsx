@@ -96,16 +96,16 @@ const DoctorListCard = ({ doc, name, specialty, next, slotsLoading, lang = 'en',
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1 min-w-0">
-                        <h3 className="text-[15.5px] font-extrabold text-slate-900 dark:text-white tracking-tight truncate group-hover:text-[#0369a1] dark:group-hover:text-[#38b6ff]">{name}</h3>
+                        <h3 className="text-[15px] font-extrabold text-slate-900 dark:text-white tracking-tight truncate group-hover:text-[#0369a1] dark:group-hover:text-[#38b6ff]">{name}</h3>
                         <BadgeCheck size={15} className="shrink-0 text-[#38b6ff]" aria-label="Verified" />
                     </div>
-                    {meta && <p className="text-[12.5px] text-slate-500 dark:text-slate-400 truncate">{meta}</p>}
+                    {meta && <p className="text-[12px] text-slate-500 dark:text-slate-400 truncate">{meta}</p>}
                     <div className="mt-1 flex items-center gap-1 text-[12.5px]" dir="ltr">
                         {Number(doc.numReviews) > 0 && (
                             <>
                                 <Star size={13} className="fill-amber-400 text-amber-400" />
                                 <span className="font-extrabold text-slate-900 dark:text-white">{Number(doc.rating || 0).toFixed(1)}</span>
-                                <button onClick={stop(() => onViewProfile(doc, 'reviews'))} className="text-slate-500 hover:text-[#0369a1] hover:underline">({doc.numReviews})</button>
+                                <button onClick={stop(() => onViewProfile(doc, 'reviews'))} className="text-slate-500 hover:text-[#0369a1] hover:underline px-1.5 py-1.5 -my-1.5 inline-block">({doc.numReviews})</button>
                                 <span className="text-slate-300 mx-1">·</span>
                             </>
                         )}

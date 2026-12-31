@@ -306,7 +306,7 @@ const Footer = ({ role }) => {
                                 <li key={item.name}>
                                     <FooterNavLink
                                         to={item.link}
-                                        className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-colors duration-200 font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}
+                                        className={`inline-block py-1.5 -my-1.5 text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-colors duration-200 font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}
                                     >
                                         {item.name}
                                     </FooterNavLink>
@@ -365,8 +365,8 @@ const Footer = ({ role }) => {
                         {t.copyright.replace('{year}', currentYear)}
                     </p>
                     <div className="flex space-x-6">
-                        <Link to="/privacy-policy" className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.privacyPolicy}</Link>
-                        <Link to="/terms-of-service" className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.termsOfService}</Link>
+                        <Link to="/privacy-policy" className={`inline-block py-1.5 -my-1.5 text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.privacyPolicy}</Link>
+                        <Link to="/terms-of-service" className={`inline-block py-1.5 -my-1.5 text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.termsOfService}</Link>
                     </div>
                 </div>
             </div>

@@ -667,10 +667,10 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
   return (
     <div className="space-y-4 sm:space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Clean, realistic clinical header */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#effaf3] via-white to-[#f2f9ff] border border-[#d6ecdd] p-5 sm:p-6 shadow-xs">
+      <div className="rounded-3xl bg-gradient-to-r from-[#f4fced] via-white to-[#f2f9ff] border border-[#cce9b5] p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-[#e5f6ea] border border-[#b8e4c7] text-[#15803d] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#ebf8dc] border border-[#b8e392] text-[#4e9e2f] flex items-center justify-center shrink-0">
               <HeartPulse className="w-6 h-6" />
             </div>
             <div className="min-w-0">
@@ -689,7 +689,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
               <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mt-1">{t('Records')}</p>
             </div>
             <div className="rounded-xl bg-white border border-slate-200/80 px-3.5 py-2 text-center min-w-[70px]">
-              <p className="text-base font-black text-[#15803d] leading-none">{counts.approved || 0}</p>
+              <p className="text-base font-black text-[#4e9e2f] leading-none">{counts.approved || 0}</p>
               <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mt-1">{t('Shared')}</p>
             </div>
             <button
@@ -705,7 +705,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                 chooseTab('records');
                 setShowUpload(true);
               }}
-              className="inline-flex items-center gap-1.5 bg-[#dff5e6] hover:bg-[#cdeed7] border border-[#9fd9b2] text-[#0f3d23] px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 bg-[#dff4c5] hover:bg-[#d1eea9] border border-[#9bd86e] text-[#2c5e19] px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 transition-all"
             >
               <Plus className="w-4 h-4" /> {t('Add Record')}
             </button>
@@ -725,16 +725,16 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
       {tab === 'health' && (
         <section className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden" data-testid="passport-health-tab">
           {/* Patient identity banner */}
-          <div className="px-5 sm:px-7 py-5 bg-gradient-to-r from-[#f4fbf6] to-white border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="px-5 sm:px-7 py-5 bg-gradient-to-r from-[#f4fced] to-white border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
               {realPhotoUrl ? (
                 <img
                   src={realPhotoUrl}
                   alt={patient?.name || 'Patient'}
-                  className="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow-sm bg-[#f4fbf6] shrink-0"
+                  className="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow-sm bg-[#f4fced] shrink-0"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#dff5e6] to-[#e6f3fc] border-2 border-white shadow-sm flex items-center justify-center text-lg font-black text-[#0f3d23] shrink-0">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#dff4c5] to-[#e6f3fc] border-2 border-white shadow-sm flex items-center justify-center text-lg font-black text-[#2c5e19] shrink-0">
                   {patientInitials}
                 </div>
               )}
@@ -746,7 +746,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                       patient?.basicsCompleted
-                        ? 'bg-[#e7f6ec] border-[#b2e2c2] text-[#15803d]'
+                        ? 'bg-[#ebf8dc] border-[#b8e392] text-[#4e9e2f]'
                         : 'bg-amber-50 border-amber-200 text-amber-700'
                     }`}
                   >
@@ -777,7 +777,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
               <button
                 type="button"
                 onClick={onEditBasics}
-                className="inline-flex items-center justify-center gap-1.5 bg-[#dff5e6] hover:bg-[#cdeed7] border border-[#9fd9b2] text-[#0f3d23] px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 transition-all shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 bg-[#dff4c5] hover:bg-[#d1eea9] border border-[#9bd86e] text-[#2c5e19] px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 transition-all shrink-0"
               >
                 <Pencil className="w-3.5 h-3.5" /> {patient?.basicsCompleted ? t('Edit details') : t('Complete now')}
               </button>
@@ -807,13 +807,13 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
               <button
                 type="button"
                 onClick={() => chooseTab('records')}
-                className="group text-left rounded-2xl border border-slate-200/80 bg-[#f8fcfa] hover:bg-[#effaf3] hover:border-[#b2e2c2] p-4 transition-all"
+                className="group text-left rounded-2xl border border-slate-200/80 bg-[#f8fcfa] hover:bg-[#f4fced] hover:border-[#b8e392] p-4 transition-all"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="w-8 h-8 rounded-lg bg-[#e5f6ea] text-[#15803d] flex items-center justify-center">
+                  <span className="w-8 h-8 rounded-lg bg-[#ebf8dc] text-[#4e9e2f] flex items-center justify-center">
                     <Upload className="w-4 h-4" />
                   </span>
-                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#15803d] transition-colors" />
+                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#4e9e2f] transition-colors" />
                 </div>
                 <p className="text-xs font-extrabold text-slate-800">{t('1. Keep all reports safe')}</p>
                 <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
@@ -860,15 +860,15 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
           {/* Privacy note footer */}
           <div className="px-5 sm:px-7 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 font-medium">
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#16a34a]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#7ed957]" />
               {t('Private & controlled by you')}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#16a34a]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#7ed957]" />
               {t('Only doctors you approve can view your records')}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#16a34a]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#7ed957]" />
               {t('Edit or revoke access anytime')}
             </span>
           </div>
@@ -1114,7 +1114,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                       <button
                         type="button"
                         onClick={() => openShareModal(rec.type || 'all', rec._id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e7f6ec] hover:bg-[#d7f0df] border border-[#b2e2c2] text-[#15803d] text-[10px] font-black uppercase tracking-wider transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ebf8dc] hover:bg-[#d1eea9] border border-[#b8e392] text-[#4e9e2f] text-[10px] font-black uppercase tracking-wider transition-colors"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" /> {t('Share this file')}
                       </button>
@@ -1236,7 +1236,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                         type="button"
                         disabled={busyId === req._id}
                         onClick={() => decide(req._id, 'approve')}
-                        className="px-5 py-2.5 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[9px] font-black uppercase tracking-widest shadow-md shadow-green-500/25 active:scale-95 transition-all disabled:opacity-50"
+                        className="px-5 py-2.5 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[9px] font-black uppercase tracking-widest shadow-md shadow-[#7ed957]/25 active:scale-95 transition-all disabled:opacity-50"
                       >
                         {t('Approve')}
                       </button>
@@ -1280,7 +1280,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                         ? req.sharedRecords.map((sr) => (
                             <span
                               key={sr._id}
-                              className="text-[8px] font-black uppercase tracking-widest px-2 py-1 rounded-full bg-[#e7f6ec] text-[#15803d] border border-[#b2e2c2]"
+                              className="text-[8px] font-black uppercase tracking-widest px-2 py-1 rounded-full bg-[#ebf8dc] text-[#4e9e2f] border border-[#b8e392]"
                             >
                               {sr.title}
                             </span>
@@ -1583,12 +1583,12 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
 
         return (
           <div className="fixed inset-0 z-[10002] bg-slate-900/45 backdrop-blur-md flex items-center justify-center p-3 animate-in fade-in duration-200">
-            <div className="bg-white rounded-3xl max-w-[420px] w-full max-h-[82vh] flex flex-col overflow-hidden shadow-2xl border border-[#d7ecde] animate-in zoom-in-95 duration-200">
+            <div className="bg-white rounded-3xl max-w-[420px] w-full max-h-[82vh] flex flex-col overflow-hidden shadow-2xl border border-[#cce9b5] animate-in zoom-in-95 duration-200">
               {/* Futuristic calm clinical header */}
-              <div className="shrink-0 bg-gradient-to-r from-[#effaf3] via-white to-[#f2f9ff] px-4 pt-3.5 pb-3 border-b border-slate-100">
+              <div className="shrink-0 bg-gradient-to-r from-[#f4fced] via-white to-[#f2f9ff] px-4 pt-3.5 pb-3 border-b border-slate-100">
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-[#dff5e6] border border-[#9fd9b2] text-[#15803d] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-xl bg-[#dff4c5] border border-[#9bd86e] text-[#4e9e2f] flex items-center justify-center shrink-0">
                       <ShieldCheck className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -1620,12 +1620,12 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                     <div key={st.num} className="space-y-0.5">
                       <div
                         className={`h-1 rounded-full transition-all duration-300 ${
-                          st.done ? 'bg-[#5bbf7d]' : 'bg-slate-200/80'
+                          st.done ? 'bg-[#7ed957]' : 'bg-slate-200/80'
                         }`}
                       />
                       <p
                         className={`text-[9px] font-bold uppercase tracking-wider ${
-                          st.done ? 'text-[#15803d]' : 'text-slate-400'
+                          st.done ? 'text-[#4e9e2f]' : 'text-slate-400'
                         }`}
                       >
                         {st.num}. {st.label}
@@ -1644,7 +1644,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                         {t('1. Choose Doctor')}
                       </label>
                       {shareRecentDoctors.length > 0 && (
-                        <span className="text-[10px] font-bold text-[#15803d]">
+                        <span className="text-[10px] font-bold text-[#4e9e2f]">
                           {shareRecentDoctors.length} {t('connected')}
                         </span>
                       )}
@@ -1675,11 +1675,11 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                               }}
                               className={`w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-2xl border transition-all ${
                                 active
-                                  ? 'bg-[#effaf3] border-[#6dc68a] shadow-xs ring-1 ring-[#6dc68a]/30'
+                                  ? 'bg-[#f4fced] border-[#7ed957] shadow-xs ring-1 ring-[#7ed957]/30'
                                   : 'bg-white border-slate-200/90 hover:bg-slate-50 hover:border-slate-300'
                               }`}
                             >
-                              <div className="w-9 h-9 rounded-xl bg-[#e5f6ea] text-[#15803d] flex items-center justify-center text-xs font-black shrink-0 overflow-hidden">
+                              <div className="w-9 h-9 rounded-xl bg-[#ebf8dc] text-[#4e9e2f] flex items-center justify-center text-xs font-black shrink-0 overflow-hidden">
                                 {d.profileImage ? (
                                   <img
                                     src={getProfileImageUrl(d.profileImage)}
@@ -1701,7 +1701,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                               <span className="shrink-0 text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#e0f2fe] text-[#0369a1]">
                                 {relationLabel}
                               </span>
-                              {active && <CheckCircle2 className="w-4 h-4 text-[#15803d] shrink-0" />}
+                              {active && <CheckCircle2 className="w-4 h-4 text-[#4e9e2f] shrink-0" />}
                             </button>
                           );
                         })}
@@ -1722,7 +1722,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                           ensureAllDoctorsLoaded();
                         }}
                         placeholder={t('Or search any doctor by name, specialty, or city...')}
-                        className="w-full pl-9 pr-3 py-2.5 rounded-2xl border border-slate-200 text-xs font-medium text-slate-800 bg-slate-50/80 outline-none focus:bg-white focus:border-[#5bbf7d] transition-colors"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-2xl border border-slate-200 text-xs font-medium text-slate-800 bg-slate-50/80 outline-none focus:bg-white focus:border-[#7ed957] transition-colors"
                       />
                     </div>
                     {searchQuery && (
@@ -1748,7 +1748,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                                 }}
                                 className={`w-full text-left flex items-center gap-3 px-3.5 py-2 rounded-2xl border transition-all ${
                                   active
-                                    ? 'bg-[#effaf3] border-[#6dc68a]'
+                                    ? 'bg-[#f4fced] border-[#7ed957]'
                                     : 'bg-slate-50 border-slate-200 hover:bg-white'
                                 }`}
                               >
@@ -1760,7 +1760,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                                     {[d.specialization, d.city].filter(Boolean).join(' · ') || t('Verified Doctor')}
                                   </p>
                                 </div>
-                                {active && <CheckCircle2 className="w-4 h-4 text-[#15803d] shrink-0" />}
+                                {active && <CheckCircle2 className="w-4 h-4 text-[#4e9e2f] shrink-0" />}
                               </button>
                             );
                           })
@@ -1788,7 +1788,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                       onClick={() => setShareForm((f) => ({ ...f, mode: 'files' }))}
                       className={`py-1.5 rounded-lg text-[10px] font-extrabold transition-all ${
                         shareForm.mode === 'files'
-                          ? 'bg-white text-[#0f3d23] shadow-xs'
+                          ? 'bg-white text-[#2c5e19] shadow-xs'
                           : 'text-slate-500 hover:text-slate-700'
                       }`}
                     >
@@ -1799,7 +1799,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                       onClick={() => setShareForm((f) => ({ ...f, mode: 'scope' }))}
                       className={`py-1.5 rounded-lg text-[10px] font-extrabold transition-all ${
                         shareForm.mode === 'scope'
-                          ? 'bg-white text-[#0f3d23] shadow-xs'
+                          ? 'bg-white text-[#2c5e19] shadow-xs'
                           : 'text-slate-500 hover:text-slate-700'
                       }`}
                     >
@@ -1825,7 +1825,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                               onClick={() => toggleRecordId(sid)}
                               className={`w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all ${
                                 checked
-                                  ? 'bg-[#effaf3] border-[#6dc68a] ring-1 ring-[#6dc68a]/25'
+                                  ? 'bg-[#f4fced] border-[#7ed957] ring-1 ring-[#7ed957]/25'
                                   : 'bg-white border-slate-200 hover:bg-slate-50'
                               }`}
                             >
@@ -1833,7 +1833,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                                 type="checkbox"
                                 checked={checked}
                                 readOnly
-                                className="h-4 w-4 accent-[#16a34a] rounded shrink-0 pointer-events-none"
+                                className="h-4 w-4 accent-[#7ed957] rounded shrink-0 pointer-events-none"
                               />
                               <div className="min-w-0 flex-1">
                                 <p className="text-xs font-extrabold text-slate-800 truncate">{rec.title}</p>
@@ -1880,11 +1880,11 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                             onClick={() => applyPreset(preset.scopes)}
                             className={`text-left rounded-2xl border p-2.5 transition-all ${
                               preset.active
-                                ? 'bg-[#effaf3] border-[#6dc68a] shadow-xs'
+                                ? 'bg-[#f4fced] border-[#7ed957] shadow-xs'
                                 : 'bg-slate-50/70 border-slate-200/80 hover:bg-white'
                             }`}
                           >
-                            <p className={`text-[11px] font-extrabold leading-tight ${preset.active ? 'text-[#0f3d23]' : 'text-slate-700'}`}>
+                            <p className={`text-[11px] font-extrabold leading-tight ${preset.active ? 'text-[#2c5e19]' : 'text-slate-700'}`}>
                               {preset.label}
                             </p>
                             <p className="text-[10px] font-medium text-slate-400 mt-0.5">{preset.sub}</p>
@@ -1913,14 +1913,14 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                               }}
                               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold border transition-all ${
                                 active
-                                  ? 'bg-[#dff5e6] text-[#0f3d23] border-[#8fd1a6]'
+                                  ? 'bg-[#dff4c5] text-[#2c5e19] border-[#9bd86e]'
                                   : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
                               }`}
                             >
                               <span>{t(s.label)}</span>
                               <span
                                 className={`text-[9px] px-1.5 py-0.2 rounded-full ${
-                                  active ? 'bg-white/80 text-[#15803d]' : 'bg-slate-100 text-slate-400'
+                                  active ? 'bg-white/80 text-[#4e9e2f]' : 'bg-slate-100 text-slate-400'
                                 }`}
                               >
                                 {count}
@@ -1959,14 +1959,14 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                     value={shareForm.reason}
                     onChange={(e) => setShareForm((f) => ({ ...f, reason: e.target.value }))}
                     placeholder={t('Add a short message for the doctor...')}
-                    className="w-full rounded-2xl border border-slate-200 px-3.5 py-2.5 text-xs font-medium text-slate-800 bg-slate-50/80 outline-none focus:bg-white focus:border-[#5bbf7d]"
+                    className="w-full rounded-2xl border border-slate-200 px-3.5 py-2.5 text-xs font-medium text-slate-800 bg-slate-50/80 outline-none focus:bg-white focus:border-[#7ed957]"
                   />
                 </div>
 
                 {/* Live summary preview card */}
-                <div className="rounded-xl bg-gradient-to-r from-[#f4fbf6] to-[#f4faff] border border-[#d6ecdd] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="rounded-xl bg-gradient-to-r from-[#f4fced] to-[#f4faff] border border-[#cce9b5] px-3 py-2.5 flex items-center justify-between gap-2.5">
                   <div className="min-w-0">
-                    <p className="text-[9px] font-black uppercase tracking-wider text-[#15803d]">
+                    <p className="text-[9px] font-black uppercase tracking-wider text-[#4e9e2f]">
                       {selectedShareDoctor ? t('Ready to share') : t('Privacy protected')}
                     </p>
                     <p className="text-[11px] font-bold text-slate-700 mt-0.5 truncate">
@@ -1975,7 +1975,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                         : t('Pick a doctor above to preview your share')}
                     </p>
                   </div>
-                  <ShieldCheck className="w-4 h-4 text-[#15803d] shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-[#4e9e2f] shrink-0" />
                 </div>
               </div>
 
@@ -1996,7 +1996,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                     (shareForm.mode === 'files' && shareForm.recordIds.length === 0)
                   }
                   onClick={handleShareSubmit}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#dff5e6] hover:bg-[#cdeed7] border border-[#8fd1a6] text-[#0f3d23] text-xs font-black uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition-all shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#dff4c5] hover:bg-[#d1eea9] border border-[#9bd86e] text-[#2c5e19] text-xs font-black uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition-all shadow-xs"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   {shareSubmitting ? t('Sharing...') : t('Share Now')}

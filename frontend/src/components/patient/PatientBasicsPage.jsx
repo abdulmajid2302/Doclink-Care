@@ -313,19 +313,19 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
     if (done) {
         return (
             <div className="w-full py-6 sm:py-10" data-testid="patient-basics-page">
-                <div className="mx-auto max-w-lg rounded-3xl bg-white border border-emerald-200/70 shadow-lg shadow-emerald-900/5 overflow-hidden dl-fade-in">
-                    <div className="bg-gradient-to-br from-[#e7f6ec] via-[#f2fbf5] to-[#ebf6fd] px-8 pt-9 pb-7 text-center border-b border-emerald-100">
+                <div className="mx-auto max-w-lg rounded-3xl bg-white border border-[#b8e392] shadow-lg shadow-[#4e9e2f]/5 overflow-hidden dl-fade-in">
+                    <div className="bg-gradient-to-br from-[#ebf8dc] via-[#f4fced] to-[#ebf6fd] px-8 pt-9 pb-7 text-center border-b border-[#cce9b5]">
                         <div className="relative mx-auto w-24 h-24 mb-4 dl-pop">
                             <img
                                 src={persona.src}
                                 alt={persona.label}
                                 className="w-24 h-24 rounded-full object-cover object-top border-4 border-white shadow-md"
                             />
-                            <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#16a34a] text-white border-2 border-white flex items-center justify-center shadow-sm">
+                            <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#7ed957] text-white border-2 border-white flex items-center justify-center shadow-sm">
                                 <Check className="w-4 h-4" strokeWidth={3} />
                             </span>
                         </div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#15803d]">
+                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#4e9e2f]">
                             Profile Complete
                         </p>
                         <h2 className="mt-1.5 text-2xl font-black text-slate-800 tracking-tight">
@@ -351,7 +351,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                         <button
                             type="button"
                             onClick={() => onSaved?.()}
-                            className="w-full py-3.5 rounded-xl bg-[#e5f6ea] hover:bg-[#d5f0de] border border-[#b2e2c2] text-[#0f3d23] text-xs font-black uppercase tracking-widest transition-all active:scale-[0.98]"
+                            className="w-full py-3.5 rounded-xl bg-[#ebf8dc] hover:bg-[#d5f0de] border border-[#b8e392] text-[#2c5e19] text-xs font-black uppercase tracking-widest transition-all active:scale-[0.98]"
                         >
                             View My Health Summary
                         </button>
@@ -385,7 +385,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
         noLabel = 'No',
         cheerNote = "Awesome — glad to hear that!",
     }) => (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 space-y-3 shadow-xs transition-all hover:border-emerald-200">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 space-y-3 shadow-xs transition-all hover:border-[#b8e392]">
             <div className="flex items-start gap-3">
                 <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
                     <Icon className="w-4.5 h-4.5" />
@@ -402,11 +402,11 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                     onClick={() => onAnswer('no')}
                     className={`py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-[0.98] ${
                         answer === 'no'
-                            ? 'bg-[#e7f6ec] border-[#b2e2c2] text-[#14532d] shadow-xs'
+                            ? 'bg-[#ebf8dc] border-[#b8e392] text-[#14532d] shadow-xs'
                             : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100/70'
                     }`}
                 >
-                    {answer === 'no' && <Check className="w-3.5 h-3.5 inline mr-1 -mt-0.5 text-[#16a34a]" />}
+                    {answer === 'no' && <Check className="w-3.5 h-3.5 inline mr-1 -mt-0.5 text-[#7ed957]" />}
                     {noLabel}
                 </button>
                 <button
@@ -424,7 +424,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
             </div>
 
             {answer === 'no' && (
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#15803d] bg-[#f2fbf5] border border-[#d6f2df] rounded-lg px-3 py-1.5 dl-fade-in">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#4e9e2f] bg-[#f4fced] border border-[#d6f2df] rounded-lg px-3 py-1.5 dl-fade-in">
                     <Smile className="w-3.5 h-3.5 shrink-0" />
                     {cheerNote}
                 </p>
@@ -445,11 +445,11 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                     onClick={() => onToggle(opt)}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                                         active
-                                            ? 'bg-[#e7f6ec] border-[#a8dcb9] text-[#14532d]'
-                                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-emerald-200 hover:bg-[#f6fcf8]'
+                                            ? 'bg-[#ebf8dc] border-[#a8dcb9] text-[#14532d]'
+                                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-[#b8e392] hover:bg-[#f4fced]'
                                     }`}
                                 >
-                                    {active && <Check className="w-3 h-3 inline mr-1 -mt-0.5 text-[#16a34a]" />}
+                                    {active && <Check className="w-3 h-3 inline mr-1 -mt-0.5 text-[#7ed957]" />}
                                     {opt}
                                 </button>
                             );
@@ -461,9 +461,9 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                     key={extra}
                                     type="button"
                                     onClick={() => onToggle(extra)}
-                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-[#e7f6ec] border-[#a8dcb9] text-[#14532d]"
+                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-[#ebf8dc] border-[#a8dcb9] text-[#14532d]"
                                 >
-                                    <Check className="w-3 h-3 inline mr-1 -mt-0.5 text-[#16a34a]" />
+                                    <Check className="w-3 h-3 inline mr-1 -mt-0.5 text-[#7ed957]" />
                                     {extra}
                                 </button>
                             ))}
@@ -480,12 +480,12 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                 }
                             }}
                             placeholder={customPlaceholder}
-                            className="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-300"
+                            className="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#9bd86e]"
                         />
                         <button
                             type="button"
                             onClick={onAddCustom}
-                            className="px-3.5 py-2 rounded-xl bg-[#f2fbf5] border border-[#b8e4c7] text-[#15803d] hover:bg-[#e5f6ea] text-xs font-bold flex items-center gap-1 transition-colors"
+                            className="px-3.5 py-2 rounded-xl bg-[#f4fced] border border-[#b8e392] text-[#4e9e2f] hover:bg-[#ebf8dc] text-xs font-bold flex items-center gap-1 transition-colors"
                         >
                             <Plus className="w-3.5 h-3.5" /> Add
                         </button>
@@ -500,16 +500,16 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
             <div className="mx-auto max-w-4xl flex flex-col lg:flex-row items-start gap-5">
               <div className="w-full flex-1 min-w-0 flex flex-col bg-white rounded-3xl border border-slate-200/80 shadow-lg shadow-slate-900/[0.04] overflow-hidden">
                 {/* Classic Soft Header with Visual Stepper */}
-                <div className="px-5 sm:px-7 pt-5 pb-4 bg-gradient-to-br from-[#effaf3] via-white to-[#f0f8ff] border-b border-slate-100">
+                <div className="px-5 sm:px-7 pt-5 pb-4 bg-gradient-to-br from-[#f4fced] via-white to-[#f0f8ff] border-b border-slate-100">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <img
                                 src={persona.src}
                                 alt={persona.label}
-                                className="w-12 h-12 rounded-2xl object-cover object-top border-2 border-[#b8e4c7] bg-[#f4fbf6] shadow-xs shrink-0 transition-all duration-300"
+                                className="w-12 h-12 rounded-2xl object-cover object-top border-2 border-[#b8e392] bg-[#f4fced] shadow-xs shrink-0 transition-all duration-300"
                             />
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#15803d]">
+                                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#4e9e2f]">
                                     Health Profile · {persona.label}
                                 </p>
                                 <h2 className="text-base sm:text-lg font-black text-slate-800 leading-tight">
@@ -542,9 +542,9 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                         <span
                                             className={`w-8 h-8 rounded-full flex items-center justify-center border text-xs font-black transition-all ${
                                                 completed
-                                                    ? 'bg-[#e5f6ea] border-[#a8dcb9] text-[#15803d]'
+                                                    ? 'bg-[#ebf8dc] border-[#a8dcb9] text-[#4e9e2f]'
                                                     : active
-                                                    ? 'bg-[#dff5e6] border-[#66c285] text-[#0f3d23] ring-4 ring-emerald-100/70'
+                                                    ? 'bg-[#dff4c5] border-[#7ed957] text-[#2c5e19] ring-4 ring-[#dff4c5]'
                                                     : 'bg-white border-slate-200 text-slate-400'
                                             }`}
                                         >
@@ -552,7 +552,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                         </span>
                                         <span
                                             className={`text-[9px] font-bold uppercase tracking-wider ${
-                                                active ? 'text-[#15803d]' : completed ? 'text-slate-600' : 'text-slate-400'
+                                                active ? 'text-[#4e9e2f]' : completed ? 'text-slate-600' : 'text-slate-400'
                                             }`}
                                         >
                                             {s.label}
@@ -576,7 +576,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                             {livePills.map((pill) => (
                                 <span
                                     key={pill}
-                                    className="px-2.5 py-0.5 rounded-full bg-white border border-[#ccebd6] text-[10px] font-bold text-[#14532d] dl-fade-in"
+                                    className="px-2.5 py-0.5 rounded-full bg-white border border-[#cce9b5] text-[10px] font-bold text-[#14532d] dl-fade-in"
                                 >
                                     {pill}
                                 </span>
@@ -613,14 +613,14 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                                 onClick={() => setGender(g.id)}
                                                 className={`group rounded-2xl border py-3 px-2 flex flex-col items-center gap-2 transition-all active:scale-[0.97] ${
                                                     active
-                                                        ? 'bg-[#e7f6ec] border-[#8fd4a5] text-[#0f3d23] shadow-sm shadow-emerald-900/5 ring-2 ring-[#b2e2c2]/70'
-                                                        : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:border-emerald-200 hover:bg-[#f6fcf8]'
+                                                        ? 'bg-[#ebf8dc] border-[#9bd86e] text-[#2c5e19] shadow-sm shadow-[#4e9e2f]/5 ring-2 ring-[#b8e392]/70'
+                                                        : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:border-[#b8e392] hover:bg-[#f4fced]'
                                                 }`}
                                             >
                                                 {g.id === 'other' ? (
                                                     <span
                                                         className={`w-14 h-14 rounded-full flex items-center justify-center border-2 transition-colors ${
-                                                            active ? 'bg-white border-[#8fd4a5] text-[#15803d]' : 'bg-white border-slate-200 text-slate-400 group-hover:text-emerald-600'
+                                                            active ? 'bg-white border-[#9bd86e] text-[#4e9e2f]' : 'bg-white border-slate-200 text-slate-400 group-hover:text-[#4e9e2f]'
                                                         }`}
                                                     >
                                                         <User className="w-6 h-6" />
@@ -629,8 +629,8 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                                     <img
                                                         src={preview.src}
                                                         alt={g.en}
-                                                        className={`w-14 h-14 rounded-full object-cover object-top border-2 bg-[#f4fbf6] transition-all ${
-                                                            active ? 'border-[#16a34a] scale-105' : 'border-white group-hover:border-emerald-200'
+                                                        className={`w-14 h-14 rounded-full object-cover object-top border-2 bg-[#f4fced] transition-all ${
+                                                            active ? 'border-[#7ed957] scale-105' : 'border-white group-hover:border-[#b8e392]'
                                                         }`}
                                                     />
                                                 )}
@@ -654,7 +654,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                         value={age}
                                         onChange={(e) => setAge(e.target.value)}
                                         placeholder="28"
-                                        className="w-28 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xl font-black text-slate-800 text-center focus:outline-none focus:bg-white focus:border-emerald-300"
+                                        className="w-28 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xl font-black text-slate-800 text-center focus:outline-none focus:bg-white focus:border-[#9bd86e]"
                                     />
                                     <span className="text-xs font-bold text-slate-500">years old</span>
                                 </div>
@@ -666,7 +666,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                             onClick={() => setAge(String(preset))}
                                             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                                                 age === String(preset)
-                                                    ? 'bg-[#e7f6ec] border-[#a8dcb9] text-[#14532d]'
+                                                    ? 'bg-[#ebf8dc] border-[#a8dcb9] text-[#14532d]'
                                                     : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
                                             }`}
                                         >
@@ -695,8 +695,8 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
-                                <div className="rounded-2xl bg-[#f7fbf8] border border-emerald-100 p-4 space-y-2.5">
-                                    <label className="text-[11px] font-extrabold text-[#15803d] uppercase tracking-wider">
+                                <div className="rounded-2xl bg-[#f4fced] border border-[#cce9b5] p-4 space-y-2.5">
+                                    <label className="text-[11px] font-extrabold text-[#4e9e2f] uppercase tracking-wider">
                                         Height
                                     </label>
                                     <div className="flex gap-2">
@@ -709,7 +709,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                                 value={feet}
                                                 onChange={(e) => setFeet(e.target.value)}
                                                 placeholder="5"
-                                                className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center text-lg font-black text-slate-800 focus:outline-none focus:border-emerald-300"
+                                                className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center text-lg font-black text-slate-800 focus:outline-none focus:border-[#9bd86e]"
                                             />
                                             <span className="block text-center text-[10px] font-bold text-slate-400 mt-1">ft</span>
                                         </div>
@@ -722,7 +722,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                                 value={inches}
                                                 onChange={(e) => setInches(e.target.value)}
                                                 placeholder="7"
-                                                className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center text-lg font-black text-slate-800 focus:outline-none focus:border-emerald-300"
+                                                className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center text-lg font-black text-slate-800 focus:outline-none focus:border-[#9bd86e]"
                                             />
                                             <span className="block text-center text-[10px] font-bold text-slate-400 mt-1">in</span>
                                         </div>
@@ -750,11 +750,11 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                             </div>
 
                             {bmi && bmi >= 10 && bmi <= 65 && (
-                                <div className="flex items-center justify-between rounded-xl bg-[#f2fbf5] border border-[#ccebd6] px-4 py-2.5 dl-fade-in">
+                                <div className="flex items-center justify-between rounded-xl bg-[#f4fced] border border-[#cce9b5] px-4 py-2.5 dl-fade-in">
                                     <span className="text-xs font-semibold text-[#14532d]">
                                         Estimated BMI (for your doctor&apos;s reference)
                                     </span>
-                                    <span className="text-sm font-black text-[#15803d] tabular-nums">{bmi}</span>
+                                    <span className="text-sm font-black text-[#4e9e2f] tabular-nums">{bmi}</span>
                                 </div>
                             )}
                         </div>
@@ -802,11 +802,11 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                 onClick={() => setBlood('')}
                                 className={`w-full py-2.5 rounded-xl border text-xs font-bold transition-all ${
                                     !blood
-                                        ? 'bg-[#e7f6ec] border-[#b2e2c2] text-[#14532d]'
+                                        ? 'bg-[#ebf8dc] border-[#b8e392] text-[#14532d]'
                                         : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
                                 }`}
                             >
-                                {!blood && <Check className="w-3.5 h-3.5 inline mr-1 -mt-0.5 text-[#16a34a]" />}
+                                {!blood && <Check className="w-3.5 h-3.5 inline mr-1 -mt-0.5 text-[#7ed957]" />}
                                 I&apos;m not sure — skip for now
                             </button>
                         </div>
@@ -816,7 +816,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                         <div className="space-y-3.5">
                             <div>
                                 <h3 className="text-xl font-black text-slate-800 tracking-tight flex items-center gap-2">
-                                    <Sparkles className="w-5 h-5 text-[#16a34a]" />
+                                    <Sparkles className="w-5 h-5 text-[#7ed957]" />
                                     Quick health check
                                 </h3>
                                 <p className="text-xs text-slate-500 mt-1">
@@ -826,7 +826,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
 
                             {renderSmartToggle({
                                 Icon: HeartPulse,
-                                iconBg: 'bg-[#e7f6ec] text-[#15803d]',
+                                iconBg: 'bg-[#ebf8dc] text-[#4e9e2f]',
                                 question: 'Any ongoing health condition?',
                                 hint: 'Sugar, blood pressure, asthma, thyroid, etc.',
                                 answer: hasConditions,
@@ -896,21 +896,21 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
 
                             {/* Classic Editorial Summary Card */}
                             <div className="rounded-2xl border border-[#cde5d5] bg-gradient-to-br from-[#f8fcf9] to-white overflow-hidden shadow-xs">
-                                <div className="px-4 py-3.5 bg-[#e7f6ec]/75 border-b border-[#d4ecdc] flex items-center justify-between gap-3">
+                                <div className="px-4 py-3.5 bg-[#ebf8dc]/75 border-b border-[#d4ecdc] flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-3 min-w-0">
                                         <img
                                             src={persona.src}
                                             alt={persona.label}
-                                            className="w-12 h-12 rounded-full object-cover object-top border-2 border-white shadow-xs bg-[#f4fbf6] shrink-0"
+                                            className="w-12 h-12 rounded-full object-cover object-top border-2 border-white shadow-xs bg-[#f4fced] shrink-0"
                                         />
                                         <div className="min-w-0">
-                                            <p className="text-sm font-black text-[#0f3d23] truncate">{fullName}</p>
-                                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#15803d]">
+                                            <p className="text-sm font-black text-[#2c5e19] truncate">{fullName}</p>
+                                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#4e9e2f]">
                                                 {persona.label} · DocLink
                                             </p>
                                         </div>
                                     </div>
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#b2e2c2] text-[10px] font-bold text-[#15803d] shrink-0">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#b8e392] text-[10px] font-bold text-[#4e9e2f] shrink-0">
                                         <ShieldCheck className="w-3.5 h-3.5" /> Ready
                                     </span>
                                 </div>
@@ -932,7 +932,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                             <button
                                                 type="button"
                                                 onClick={() => setStep(row.go)}
-                                                className="p-1.5 rounded-lg text-slate-400 hover:text-[#15803d] hover:bg-[#e7f6ec] transition-colors shrink-0"
+                                                className="p-1.5 rounded-lg text-slate-400 hover:text-[#4e9e2f] hover:bg-[#ebf8dc] transition-colors shrink-0"
                                                 aria-label={`Edit ${row.label}`}
                                             >
                                                 <Edit3 className="w-3.5 h-3.5" />
@@ -942,8 +942,8 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 rounded-xl bg-[#f2fbf5] border border-[#d6f2df] px-3.5 py-2.5 text-xs text-[#14532d] font-medium">
-                                <Lock className="w-3.5 h-3.5 shrink-0 text-[#15803d]" />
+                            <div className="flex items-center gap-2 rounded-xl bg-[#f4fced] border border-[#d6f2df] px-3.5 py-2.5 text-xs text-[#14532d] font-medium">
+                                <Lock className="w-3.5 h-3.5 shrink-0 text-[#4e9e2f]" />
                                 Private &amp; encrypted — only shared with doctors you choose.
                             </div>
                         </div>
@@ -966,7 +966,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                         type="button"
                         disabled={saving}
                         onClick={() => saveProgress(step === STEPS.length ? 'finish' : step + 1)}
-                        className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#dff5e6] hover:bg-[#cdeed7] border border-[#9fd9b2] text-[#0f3d23] text-xs font-black uppercase tracking-wider transition-all active:scale-95 disabled:opacity-50 shadow-xs"
+                        className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#dff4c5] hover:bg-[#d1eea9] border border-[#9bd86e] text-[#2c5e19] text-xs font-black uppercase tracking-wider transition-all active:scale-95 disabled:opacity-50 shadow-xs"
                     >
                         {saving
                             ? 'Saving...'
@@ -990,10 +990,10 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                   ? bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy range' : bmi < 30 ? 'Slightly above' : 'High range'
                   : null;
                 return (
-                  <aside className="hidden lg:flex lg:sticky lg:top-24 lg:self-start lg:w-[320px] xl:w-[340px] h-[540px] shrink-0 bg-[#f4fbf6] rounded-3xl border border-emerald-100/90 shadow-lg shadow-slate-900/[0.04] flex-col justify-between p-4 overflow-hidden">
+                  <aside className="hidden lg:flex lg:sticky lg:top-24 lg:self-start lg:w-[320px] xl:w-[340px] h-[540px] shrink-0 bg-[#f4fced] rounded-3xl border border-[#cce9b5] shadow-lg shadow-slate-900/[0.04] flex-col justify-between p-4 overflow-hidden">
                     {/* Top live status chips */}
                     <div className="flex items-center justify-between gap-2 z-10">
-                      <span className="px-2.5 py-1 rounded-full bg-white border border-[#cde5d5] text-[10px] font-black uppercase tracking-wider text-[#15803d] shadow-xs">
+                      <span className="px-2.5 py-1 rounded-full bg-white border border-[#cde5d5] text-[10px] font-black uppercase tracking-wider text-[#4e9e2f] shadow-xs">
                         {persona.label}
                       </span>
                       <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-600 transition-all">
@@ -1006,9 +1006,9 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                       {/* Vertical height ruler */}
                       <div className="absolute left-1 top-6 bottom-3 flex flex-col items-center justify-between pointer-events-none">
                         <span className="text-[9px] font-bold text-slate-400">6&apos;6&quot;</span>
-                        <div className="relative flex-1 w-[2px] bg-emerald-200/80 my-1 rounded-full">
+                        <div className="relative flex-1 w-[2px] bg-[#b8e392]/80 my-1 rounded-full">
                           <span
-                            className="absolute left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#16a34a] border-2 border-white shadow-xs transition-all duration-500"
+                            className="absolute left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#7ed957] border-2 border-white shadow-xs transition-all duration-500"
                             style={{ bottom: `${rulerPct}%` }}
                           />
                         </div>
@@ -1030,7 +1030,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                     </div>
 
                     {/* Bottom live metrics bar (updates smoothly with height/weight/age) */}
-                    <div className="rounded-2xl bg-white border border-[#d6ecdd] px-3 py-2.5 shadow-xs space-y-1.5 z-10">
+                    <div className="rounded-2xl bg-white border border-[#cce9b5] px-3 py-2.5 shadow-xs space-y-1.5 z-10">
                       <div className="grid grid-cols-3 divide-x divide-slate-100 text-center">
                         <div className="px-1">
                           <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">Age</span>
@@ -1048,7 +1048,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                       {bmiLabel && (
                         <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[10px]">
                           <span className="font-semibold text-slate-500">BMI {bmi}</span>
-                          <span className="font-bold text-[#15803d] bg-[#e7f6ec] px-2 py-0.5 rounded-full">{bmiLabel}</span>
+                          <span className="font-bold text-[#4e9e2f] bg-[#ebf8dc] px-2 py-0.5 rounded-full">{bmiLabel}</span>
                         </div>
                       )}
                     </div>

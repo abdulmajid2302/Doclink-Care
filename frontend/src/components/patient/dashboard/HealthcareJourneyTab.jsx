@@ -245,7 +245,7 @@ const HealthcareJourneyTab = () => {
                     try { sessionStorage.setItem('passport:openTab', 'sharing'); } catch { /* ignore */ }
                     navigate('/patient#passport');
                   }}
-                  className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e7f6ec] hover:bg-[#d7f0df] border border-[#b2e2c2] text-[#15803d] text-[10px] font-black uppercase tracking-wider transition-colors"
+                  className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ebf8dc] hover:bg-[#d1eea9] border border-[#b8e392] text-[#4e9e2f] text-[10px] font-black uppercase tracking-wider transition-colors"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" /> {t('Share with Doctor')}
                 </button>
@@ -265,10 +265,10 @@ const HealthcareJourneyTab = () => {
   return (
     <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Simple, calm clinical header */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#effaf3] via-white to-[#f2f9ff] border border-[#d6ecdd] p-5 sm:p-6 shadow-xs">
+      <div className="rounded-3xl bg-gradient-to-r from-[#f4fced] via-white to-[#f2f9ff] border border-[#cce9b5] p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#e5f6ea] border border-[#b8e4c7] text-[#15803d] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#ebf8dc] border border-[#b8e392] text-[#4e9e2f] flex items-center justify-center shrink-0">
               <Route className="w-6 h-6" />
             </div>
             <div>
@@ -304,7 +304,7 @@ const HealthcareJourneyTab = () => {
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-sky-100 text-[#0369a1]">
             <Calendar className="w-3 h-3" /> {t('Doctor Visits')}
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-emerald-100 text-[#15803d]">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#cce9b5] text-[#4e9e2f]">
             <FileText className="w-3 h-3" /> {t('Uploaded Reports')}
           </span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">
