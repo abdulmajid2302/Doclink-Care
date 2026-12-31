@@ -5,10 +5,7 @@ import {
   Search,
   Star,
   Calendar,
-  CalendarPlus,
   CheckCircle2,
-  ChevronRight,
-  Clock,
   History,
   HeartPulse,
   MessageSquare,
@@ -190,33 +187,6 @@ const readAuthState = () => {
     profileImage: user?.profileImage || profile?.profileImage || null,
   };
 };
-
-const fmtDay = (value, lang) => {
-  if (!value) return '';
-  try {
-    return new Date(value).toLocaleDateString(
-      lang === 'ur' ? 'ur-PK' : lang === 'sd' ? 'sd-PK' : 'en-GB',
-      { day: 'numeric', month: 'short' }
-    );
-  } catch {
-    return '';
-  }
-};
-
-const fmtClock = (value) => {
-  if (!value) return '';
-  const m = String(value).match(/(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);
-  if (!m) return String(value);
-  let h = parseInt(m[1], 10);
-  const ap = m[3] ? m[3].toUpperCase() : h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  return `${h}:${m[2]} ${ap}`;
-};
-
-const statusPillClass = (status) =>
-  status === 'confirmed'
-    ? 'bg-emerald-50 text-emerald-600 ring-emerald-200'
-    : 'bg-amber-50 text-amber-600 ring-amber-200';
 
 const PatientShell = () => {
   const navigate = useNavigate();
