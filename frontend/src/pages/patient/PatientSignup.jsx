@@ -136,7 +136,7 @@ const PatientSignup = () => {
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex items-center justify-center p-4 py-12 relative overflow-hidden transition-colors duration-300">
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 dark:bg-blue-900/20 rounded-full blur-[100px] opacity-50"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-green-100 dark:bg-green-900/20 rounded-full blur-[100px] opacity-50"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] -[#ebf8dc] dark:-[#4e9e2f]/20 rounded-full blur-[100px] opacity-50"></div>
 
       <div className="max-w-[550px] w-full z-10">
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/20 dark:border-slate-800/50">
@@ -242,7 +242,7 @@ const PatientSignup = () => {
                 <div className="space-y-2 mt-2 animate-in fade-in slide-in-from-top-1 duration-300">
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400">{t('Security Strength')}</span>
-                    <span className={`text-[10px] uppercase tracking-wider font-bold ${passwordStrength >= 5 ? 'text-green-500' : passwordStrength >= 3 ? 'text-orange-500' : 'text-red-500'}`}>
+                    <span className={`text-[10px] uppercase tracking-wider font-bold ${passwordStrength >= 5 ? '-[#7ed957]' : passwordStrength >= 3 ? 'text-orange-500' : 'text-red-500'}`}>
                       {passwordStrength >= 5 ? 'Strong' : passwordStrength >= 3 ? 'Moderate' : 'Weak'}
                     </span>
                   </div>
@@ -251,7 +251,7 @@ const PatientSignup = () => {
                       <div
                         key={level}
                         className={`flex-1 rounded-full transition-all duration-500 ${level <= passwordStrength
-                          ? passwordStrength >= 5 ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]'
+                          ? passwordStrength >= 5 ? '-[#7ed957] shadow-[0_0_8px_rgba(34,197,94,0.4)]'
                             : passwordStrength >= 3 ? 'bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.4)]'
                               : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]'
                           : 'bg-gray-100 dark:bg-slate-800'}`}
@@ -285,7 +285,7 @@ const PatientSignup = () => {
                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
                 {formData.confirmPassword && formData.password === formData.confirmPassword && !showConfirmPassword && (
-                  <div className="absolute inset-y-0 right-8 flex items-center text-green-500">
+                  <div className="absolute inset-y-0 right-8 flex items-center -[#7ed957]">
                     <Check className="h-4 w-4" />
                   </div>
                 )}

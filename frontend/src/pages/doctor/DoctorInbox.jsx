@@ -195,7 +195,7 @@ const DoctorInbox = () => {
                                 type="button"
                                 onClick={() => fetchInbox(true)}
                                 disabled={refreshing}
-                                className="flex items-center gap-1.5 bg-[#7ed957] hover:bg-[#6bc84a] text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-green-600/25 active:scale-95 transition-all disabled:opacity-60"
+                                className="flex items-center gap-1.5 bg-[#7ed957] hover:bg-[#6bc84a] text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg -[#7ed957]/25 active:scale-95 transition-all disabled:opacity-60"
                             >
                                 <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> {t('Refresh')}
                             </button>

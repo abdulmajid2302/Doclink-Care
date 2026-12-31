@@ -71,7 +71,7 @@ const AdminSignup = () => {
 
         {message.text && (
           <div className={`mb-4 p-3 rounded-lg flex items-center space-x-2 ${message.type === 'success'
-            ? 'bg-green-50 text-green-800 border border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-900/30'
+            ? '-[#f4fced] -[#2c5e19] border -[#b8e392] dark:-[#4e9e2f]/20 dark:-[#7ed957] dark:-[#7ed957]/30'
             : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
             }`}>
             {message.type === 'success' ? (
@@ -120,7 +120,7 @@ const AdminSignup = () => {
           <button
             type="submit"
             disabled={loading}
-            className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white py-2 rounded disabled:opacity-50 transition-colors"
+            className="-[#6bc84a] hover:-[#4e9e2f] dark:-[#4e9e2f] dark:hover:-[#6bc84a] text-white py-2 rounded disabled:opacity-50 transition-colors"
           >
             {loading ? "Creating Account..." : "Create Admin Account"}
           </button>

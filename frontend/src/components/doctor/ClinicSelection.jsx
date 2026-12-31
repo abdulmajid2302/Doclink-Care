@@ -47,7 +47,7 @@ const ClinicSelection = ({ onSelectionChange, validationErrors }) => {
   return (
     <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 shadow border border-transparent dark:border-slate-800 mb-6 transition-colors duration-300">
       <div className="flex items-center mb-6 sm:mb-8 pb-4 border-b border-gray-50 dark:border-slate-800">
-        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#7ed957] flex items-center justify-center mr-3 sm:mr-4 shadow-lg shadow-green-500/10 text-white">
+        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#7ed957] flex items-center justify-center mr-3 sm:mr-4 shadow-lg -[#7ed957]/10 text-white">
           <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
         </div>
         <div>

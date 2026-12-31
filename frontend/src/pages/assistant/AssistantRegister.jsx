@@ -114,13 +114,13 @@ const AssistantRegister = () => {
                     </form>
 
                     {lastRegistered && (
-                        <div className="mt-6 p-5 bg-green-50 dark:bg-green-950/20 border border-green-100 dark:border-green-900/30 rounded-2xl">
+                        <div className="mt-6 p-5 -[#f4fced] dark:-[#4e9e2f]/20 border -[#cce9b5] dark:-[#7ed957]/30 rounded-2xl">
                             <div className="flex items-start gap-3">
-                                <CheckCircle className="w-5 h-5 text-green-500 shrink-0" />
+                                <CheckCircle className="w-5 h-5 -[#7ed957] shrink-0" />
                                 <div className="flex-1">
-                                    <p className="font-black text-green-700 dark:text-green-400 text-sm">{lastRegistered.message}</p>
+                                    <p className="font-black -[#2c5e19] dark:-[#7ed957] text-sm">{lastRegistered.message}</p>
                                     {lastRegistered.data && (
-                                        <div className="mt-2 text-xs text-green-600 dark:text-green-300 space-y-1">
+                                        <div className="mt-2 text-xs -[#4e9e2f] dark:-[#7ed957] space-y-1">
                                             <p><strong>{t('Name:')}</strong> {lastRegistered.data.name}</p>
                                             <p><strong>{t('Email:')}</strong> {lastRegistered.data.email}</p>
                                             <p><strong>{t('Phone:')}</strong> {lastRegistered.data.phone}</p>

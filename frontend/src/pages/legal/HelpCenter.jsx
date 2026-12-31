@@ -183,7 +183,7 @@ const HelpCenter = () => {
             title: isUrdu ? "ادائیگیاں" : isSindhi ? "ادائيگيون" : "Payments",
             desc: isUrdu ? "فیس، انشورنس کلیمز، اور ادائیگی کے طریقے سمجھنا۔" : isSindhi ? "فيس، انشورنس ڪليمن، ۽ ادائيگي جا طريقا سمجهڻ." : "Understanding fees, insurance claims, and payment methods.",
             icon: Shield,
-            color: "bg-emerald-500",
+            color: "-[#7ed957]",
             keywords: ["fees", "cost", "billing", "payment", "card", "billing", "fee", "فیس", "ادائيگي", "ڪارڊ"],
             articles: [
                 { title: isUrdu ? "مشاورتی فیس کا ڈھانچہ" : isSindhi ? "مشورتي فيس جو ڍانچو" : "Consultation Fee Structure", content: isUrdu ? "فیس انفرادی ڈاکٹروں کے ذریعہ مقرر کی جاتی ہے اور کسی بھی بکنگ کی تصدیق سے پہلے واضح طور پر ظاہر کی جاتی ہے۔" : isSindhi ? "فيس انفرادي ڊاڪٽرن پاران مقرر ڪئي ويندي آهي ۽ ڪنهن به بڪنگ جي تصديق کان اڳ واضح طور تي ظاهر ڪئي ويندي آهي." : "Fees are set by individual doctors and are clearly displayed before you confirm any booking." },
@@ -312,7 +312,7 @@ const HelpCenter = () => {
                 {/* Search Hero */}
                 <section className="relative pt-12 pb-20 px-6">
                     <div className="absolute top-0 right-0 w-[40%] h-[60%] bg-blue-100/30 dark:bg-blue-900/10 rounded-full blur-[120px] pointer-events-none"></div>
-                    <div className="absolute bottom-0 left-0 w-[40%] h-[60%] bg-green-100/30 dark:bg-green-900/10 rounded-full blur-[120px] pointer-events-none"></div>
+                    <div className="absolute bottom-0 left-0 w-[40%] h-[60%] -[#ebf8dc]/30 dark:-[#4e9e2f]/10 rounded-full blur-[120px] pointer-events-none"></div>
 
                     <div className="max-w-4xl mx-auto text-center relative z-10 space-y-8">
                         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] border border-blue-100 dark:border-blue-800 text-[10px] font-black uppercase tracking-[0.2em]">

@@ -409,8 +409,8 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedde
 )}
 
                                                 {msg.kind === 'medical' && msg.medicalReply && (
-                                                    <div className="mt-2 space-y-2 rounded-xl border border-emerald-300/40 bg-emerald-50/60 dark:bg-emerald-900/20 p-3">
-                                                        <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider">
+                                                    <div className="mt-2 space-y-2 rounded-xl border -[#9bd86e]/40 -[#f4fced]/60 dark:-[#4e9e2f]/20 p-3">
+                                                        <div className="flex items-center gap-1.5 -[#2c5e19] dark:-[#7ed957] text-[10px] font-black uppercase tracking-wider">
                                                             <FileText className="w-3.5 h-3.5" /> Medical Reply
                                                         </div>
                                                         {msg.medicalReply.diagnosis && (
@@ -452,7 +452,7 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedde
                                                         <button
                                                             type="button"
                                                             onClick={() => handleDownload(msg)}
-                                                            className="w-full mt-1 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                                                            className="w-full mt-1 px-3 py-2 rounded-lg -[#7ed957] hover:-[#6bc84a] text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-[0.98]"
                                                         >
                                                             <FileText className="w-3.5 h-3.5" /> Download PDF
                                                         </button>
@@ -501,7 +501,7 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedde
                                                                 </button>
                                                             </div>
                                                         ) : (
-                                                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700">
+                                                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider -[#ebf8dc] -[#2c5e19]">
                                                                 {msg.actionCard.status}
                                                             </span>
                                                         )}

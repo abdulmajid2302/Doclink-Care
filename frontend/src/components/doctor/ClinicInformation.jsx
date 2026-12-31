@@ -199,7 +199,7 @@ const ClinicInformation = ({
             required
           />
           {city && !validationErrors?.city && (
-            <p className="mt-1 text-xs text-green-600">{t.citySuccess}: {city}</p>
+            <p className="mt-1 text-xs -[#4e9e2f]">{t.citySuccess}: {city}</p>
           )}
         </div>
 

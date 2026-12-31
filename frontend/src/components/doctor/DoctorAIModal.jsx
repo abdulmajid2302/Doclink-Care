@@ -79,7 +79,7 @@ const qualityLabel = (q, t) => {
 };
 
 const qualityClass = (q) => {
-  if (q === 'high') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
+  if (q === 'high') return '-[#ebf8dc] -[#2c5e19] dark:-[#4e9e2f]/40 dark:-[#7ed957]';
   if (q === 'medium') return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
   if (q === 'low') return 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300';
   return 'bg-slate-100 text-slate-600';
@@ -259,7 +259,7 @@ const DoctorAIModal = () => {
                   <div className={`min-w-0 ${isRTL ? 'text-right' : 'text-left'}`}>
                     <h3 className="text-sm sm:text-base font-black tracking-tight truncate">{t.title}</h3>
                     <div className={`flex items-center gap-1.5 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="w-1.5 h-1.5 rounded-full -[#7ed957] animate-pulse" />
                       <p className="text-[10px] text-slate-300 font-semibold">{t.online}</p>
                     </div>
                   </div>

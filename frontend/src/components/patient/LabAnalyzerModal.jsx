@@ -395,9 +395,9 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
             <div className={`relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-100 dark:border-slate-800 flex flex-col max-h-[90vh] ${language === 'ur' ? 'urdu-text' : language === 'sd' ? 'sindhi-text' : ''}`}>
 
                 {/* Header */}
-                <div className="p-6 md:p-8 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-emerald-500/5 to-teal-500/5">
+                <div className="p-6 md:p-8 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r -[#7ed957]/5 to-teal-500/5">
                     <div className="flex items-center gap-4">
-                        <div className="p-3 bg-emerald-500 rounded-2xl shadow-lg">
+                        <div className="p-3 -[#7ed957] rounded-2xl shadow-lg">
                             <Sparkles className="w-6 h-6 text-white" />
                         </div>
                         <div>
@@ -417,17 +417,17 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                 <div className="flex px-6 pt-4 border-b border-slate-50 dark:border-slate-800">
                     <button
                         onClick={() => setActiveTab('new')}
-                        className={`px-8 py-3 font-black uppercase tracking-widest text-[10px] transition-all relative ${activeTab === 'new' ? 'text-emerald-500' : 'text-slate-400 hover:text-slate-600'}`}
+                        className={`px-8 py-3 font-black uppercase tracking-widest text-[10px] transition-all relative ${activeTab === 'new' ? '-[#7ed957]' : 'text-slate-400 hover:text-slate-600'}`}
                     >
                         {t.analyzeNew}
-                        {activeTab === 'new' && <div className="absolute bottom-0 left-8 right-8 h-1 bg-emerald-500 rounded-full" />}
+                        {activeTab === 'new' && <div className="absolute bottom-0 left-8 right-8 h-1 -[#7ed957] rounded-full" />}
                     </button>
                     <button
                         onClick={() => setActiveTab('history')}
-                        className={`px-8 py-3 font-black uppercase tracking-widest text-[10px] transition-all relative ${activeTab === 'history' ? 'text-emerald-500' : 'text-slate-400 hover:text-slate-600'}`}
+                        className={`px-8 py-3 font-black uppercase tracking-widest text-[10px] transition-all relative ${activeTab === 'history' ? '-[#7ed957]' : 'text-slate-400 hover:text-slate-600'}`}
                     >
                         {t.myVault} ({history.length})
-                        {activeTab === 'history' && <div className="absolute bottom-0 left-8 right-8 h-1 bg-emerald-500 rounded-full" />}
+                        {activeTab === 'history' && <div className="absolute bottom-0 left-8 right-8 h-1 -[#7ed957] rounded-full" />}
                     </button>
                 </div>
 
@@ -471,7 +471,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                                 <div className="h-px bg-slate-50 dark:bg-slate-800" />
                                                 <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-[10px] text-white font-black">EP</div>
+                                                        <div className="w-8 h-8 rounded-lg -[#7ed957] flex items-center justify-center text-[10px] text-white font-black">EP</div>
                                                         <div>
                                                             <p className="text-[10px] font-black text-slate-900 dark:text-white">EasyPaisa</p>
                                                             <p className="text-[9px] font-bold text-slate-400">03xx-xxxxxxx</p>
@@ -482,8 +482,8 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                             </div>
                                         </div>
 
-                                        <div className="p-5 bg-white dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-3xl group hover:border-emerald-500 transition-all shadow-sm">
-                                            <p className="text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-3">Option 2: Bank Transfer</p>
+                                        <div className="p-5 bg-white dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-3xl group hover:-[#7ed957] transition-all shadow-sm">
+                                            <p className="text-[9px] font-black -[#4e9e2f] uppercase tracking-widest mb-3">Option 2: Bank Transfer</p>
                                             <div className="space-y-1">
                                                 <div className="flex justify-between items-center">
                                                     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Bank</span>
@@ -495,7 +495,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                                 </div>
                                                 <div className="flex justify-between items-center pt-2">
                                                     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Title</span>
-                                                    <span className="text-[10px] font-black text-emerald-600">DocLink Health</span>
+                                                    <span className="text-[10px] font-black -[#4e9e2f]">DocLink Health</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -518,7 +518,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                 <div className="space-y-6">
                                     <div
                                         onClick={() => !convertingPdf && fileInputRef.current?.click()}
-                                        className="bg-emerald-50 dark:bg-emerald-500/5 border-2 border-dashed border-emerald-200 dark:border-emerald-500/20 rounded-[2rem] p-10 flex flex-col items-center justify-center text-center group hover:border-emerald-500 transition-all cursor-pointer relative overflow-hidden active:scale-[0.98]"
+                                        className="-[#f4fced] dark:-[#7ed957]/5 border-2 border-dashed -[#b8e392] dark:-[#7ed957]/20 rounded-[2rem] p-10 flex flex-col items-center justify-center text-center group hover:-[#7ed957] transition-all cursor-pointer relative overflow-hidden active:scale-[0.98]"
                                     >
                                         <input
                                             ref={fileInputRef}
@@ -532,29 +532,29 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                         {convertingPdf ? (
                                             <div className="space-y-4 py-6">
                                                 <div className="relative w-16 h-16 mx-auto">
-                                                    <div className="absolute inset-0 border-4 border-emerald-500/20 rounded-full" />
-                                                    <div className="absolute inset-0 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                                                    <FileText className="absolute inset-0 m-auto w-6 h-6 text-emerald-500" />
+                                                    <div className="absolute inset-0 border-4 -[#7ed957]/20 rounded-full" />
+                                                    <div className="absolute inset-0 border-4 -[#7ed957] border-t-transparent rounded-full animate-spin" />
+                                                    <FileText className="absolute inset-0 m-auto w-6 h-6 -[#7ed957]" />
                                                 </div>
-                                                <p className="text-sm font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">{t.converting}</p>
+                                                <p className="text-sm font-black uppercase tracking-widest -[#4e9e2f] dark:-[#7ed957]">{t.converting}</p>
                                                 <p className="text-xs text-slate-400 font-medium">{t.reading}</p>
                                             </div>
                                         ) : preview ? (
                                             <div className="space-y-4 w-full">
                                                 {isPdf && (
-                                                    <div className="inline-flex items-center gap-2 bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-3 py-1 rounded-full mb-2">
+                                                    <div className="inline-flex items-center gap-2 -[#ebf8dc] dark:-[#7ed957]/10 -[#2c5e19] dark:-[#7ed957] px-3 py-1 rounded-full mb-2">
                                                         <FileText className="w-3.5 h-3.5" />
                                                         <span className="text-[10px] font-black uppercase tracking-widest">{t.pdfPrev}</span>
                                                     </div>
                                                 )}
-                                                <img src={preview} alt="Preview" className="max-h-72 mx-auto rounded-xl shadow-lg border border-emerald-100 dark:border-emerald-500/20" />
-                                                <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm truncate max-w-xs mx-auto">📄 {file?.name}</p>
+                                                <img src={preview} alt="Preview" className="max-h-72 mx-auto rounded-xl shadow-lg border -[#cce9b5] dark:-[#7ed957]/20" />
+                                                <p className="-[#4e9e2f] dark:-[#7ed957] font-bold text-sm truncate max-w-xs mx-auto">📄 {file?.name}</p>
                                                 <button className="text-slate-400 text-xs uppercase font-black tracking-widest hover:text-red-500 transition-colors" onClick={(e) => { e.stopPropagation(); setFile(null); setPreview(null); setIsPdf(false); }}>{t.changeFile}</button>
                                             </div>
                                         ) : (
                                             <>
-                                                <div className="p-5 bg-emerald-500/10 rounded-full mb-5 group-hover:scale-110 transition-transform">
-                                                    <Upload className="w-10 h-10 text-emerald-500" />
+                                                <div className="p-5 -[#7ed957]/10 rounded-full mb-5 group-hover:scale-110 transition-transform">
+                                                    <Upload className="w-10 h-10 -[#7ed957]" />
                                                 </div>
                                                 <h3 className="text-lg font-black text-slate-800 dark:text-slate-200 mb-2 uppercase tracking-tight">{t.uploadTitle}</h3>
                                                 <p className="text-sm text-slate-500 dark:text-slate-400 font-medium max-w-xs leading-relaxed mb-4">
@@ -563,7 +563,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                                 {/* Accepted file types */}
                                                 <div className="flex flex-wrap justify-center gap-2">
                                                     {['JPG', 'PNG', 'WEBP', 'PDF'].map(type => (
-                                                        <span key={type} className="px-3 py-1 bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-500/20 rounded-full text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">{type}</span>
+                                                        <span key={type} className="px-3 py-1 bg-white dark:bg-slate-800 border -[#b8e392] dark:-[#7ed957]/20 rounded-full text-[10px] font-black uppercase tracking-widest -[#4e9e2f] dark:-[#7ed957]">{type}</span>
                                                     ))}
                                                 </div>
                                             </>
@@ -574,10 +574,10 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                     {!isPremium && (
                                         <div className="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
                                             <div className="flex items-center gap-2">
-                                                <Activity className="w-4 h-4 text-emerald-500" />
+                                                <Activity className="w-4 h-4 -[#7ed957]" />
                                                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Free Uses Left</span>
                                             </div>
-                                            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">{Math.max(0, FREE_LIMIT - freeUses)} / {FREE_LIMIT}</span>
+                                            <span className="text-xs font-black -[#4e9e2f] dark:-[#7ed957]">{Math.max(0, FREE_LIMIT - freeUses)} / {FREE_LIMIT}</span>
                                         </div>
                                     )}
 
@@ -585,7 +585,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                         <button
                                             onClick={runAnalysis}
                                             disabled={!preview}
-                                            className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-900 py-5 rounded-[1.5rem] font-black uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl shadow-emerald-500/20 transition-all active:scale-95"
+                                            className="w-full -[#7ed957] hover:-[#7ed957] disabled:opacity-50 disabled:cursor-not-allowed text-slate-900 py-5 rounded-[1.5rem] font-black uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl -[#7ed957]/20 transition-all active:scale-95"
                                         >
                                             <Sparkles className="w-5 h-5" />
                                             {t.analyzeBtn}
@@ -595,14 +595,14 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                     {analyzing && (
                                         <div className="text-center py-12 space-y-5">
                                             <div className="relative w-20 h-20 mx-auto">
-                                                <div className="absolute inset-0 border-4 border-emerald-500/20 rounded-full" />
-                                                <div className="absolute inset-0 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                                                <Sparkles className="absolute inset-0 m-auto w-8 h-8 text-emerald-500 animate-pulse" />
+                                                <div className="absolute inset-0 border-4 -[#7ed957]/20 rounded-full" />
+                                                <div className="absolute inset-0 border-4 -[#7ed957] border-t-transparent rounded-full animate-spin" />
+                                                <Sparkles className="absolute inset-0 m-auto w-8 h-8 -[#7ed957] animate-pulse" />
                                             </div>
                                             <p className="text-lg font-black text-slate-700 dark:text-slate-300 uppercase tracking-widest">{t.analyzing}</p>
                                             <p className="text-xs font-bold text-slate-400">{t.wait}</p>
                                             <div className="w-64 h-1.5 bg-slate-100 dark:bg-slate-800 mx-auto rounded-full overflow-hidden">
-                                                <div className="h-full bg-emerald-500 rounded-full animate-pulse" style={{ width: '70%' }} />
+                                                <div className="h-full -[#7ed957] rounded-full animate-pulse" style={{ width: '70%' }} />
                                             </div>
                                         </div>
                                     )}
@@ -636,7 +636,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                                     <div className="grid grid-cols-2 gap-2">
                                                         {t.docs.map(doc => (
                                                             <div key={doc} className="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-2 rounded-xl border border-amber-100 dark:border-amber-500/10">
-                                                                <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+                                                                <CheckCircle className="w-4 h-4 -[#7ed957] shrink-0" />
                                                                 <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{doc}</span>
                                                             </div>
                                                         ))}
@@ -658,7 +658,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                         </div>
                                     ) : (
                                         /* ── VALID ANALYSIS RESULT ── */
-                                        <div className={`p-8 rounded-[2.5rem] border-2 ${result.status === 'Urgent' ? 'bg-red-50 border-red-200 text-red-900 dark:bg-red-500/5 dark:border-red-500/20' : result.status === 'Warning' ? 'bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-500/5 dark:border-amber-500/20' : 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-500/5 dark:border-emerald-500/20'}`}>
+                                        <div className={`p-8 rounded-[2.5rem] border-2 ${result.status === 'Urgent' ? 'bg-red-50 border-red-200 text-red-900 dark:bg-red-500/5 dark:border-red-500/20' : result.status === 'Warning' ? 'bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-500/5 dark:border-amber-500/20' : '-[#f4fced] -[#b8e392] -[#2c5e19] dark:-[#7ed957]/5 dark:-[#7ed957]/20'}`}>
                                             <div className="flex items-center justify-between mb-6">
                                                 <div className="flex items-center gap-3">
                                                     {result.status === 'Urgent' ? <AlertCircle className="w-6 h-6" /> : <CheckCircle className="w-6 h-6" />}
@@ -682,7 +682,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                             {result.doctorType && (result.status === 'Warning' || result.status === 'Urgent') && (
                                                 <div className="mb-8 bg-white/50 dark:bg-black/20 rounded-3xl p-6 border border-current/10 space-y-4">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center shadow-lg">
+                                                        <div className="w-10 h-10 -[#7ed957] rounded-2xl flex items-center justify-center shadow-lg">
                                                             <Activity className="w-5 h-5 text-white" />
                                                         </div>
                                                         <div>
@@ -699,7 +699,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                                         onClick={() => {
                                                             window.location.href = `/doctors?specialization=${encodeURIComponent(result.doctorType)}`;
                                                         }}
-                                                        className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-emerald-500/20 transition-all active:scale-95 flex items-center justify-center gap-2"
+                                                        className="w-full py-4 -[#7ed957] hover:-[#6bc84a] text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-lg -[#7ed957]/20 transition-all active:scale-95 flex items-center justify-center gap-2"
                                                     >
                                                         <Search className="w-4 h-4" />
                                                         Find & Book {result.doctorType}
@@ -717,7 +717,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                                     <p className="urdu-text text-slate-800 dark:text-slate-200 text-right mb-4" dir="rtl">{result.urduExplanation}</p>
                                                     <button
                                                         onClick={() => speakText(result.romanUrduExplanation || result.urduExplanation, 'urdu')}
-                                                        className="w-full py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center gap-2 text-xs font-black uppercase transition-all"
+                                                        className="w-full py-2 -[#7ed957]/10 hover:-[#7ed957]/20 -[#4e9e2f] dark:-[#7ed957] rounded-xl flex items-center justify-center gap-2 text-xs font-black uppercase transition-all"
                                                     >
                                                         {speaking === 'urdu' ? <Square className="w-4 h-4 fill-current" /> : <Volume2 className="w-4 h-4" />}
                                                         {speaking === 'urdu' ? t.stopAudio : t.playAudio}
@@ -777,7 +777,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                     <div className="flex justify-between items-start mb-4">
                                         <div className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${item.status === 'Urgent' ? 'bg-red-500 text-white' :
                                             item.status === 'Warning' ? 'bg-amber-500 text-white' :
-                                                'bg-emerald-500 text-white'
+                                                '-[#7ed957] text-white'
                                             }`}>
                                             {item.status}
                                         </div>
@@ -814,7 +814,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                 {/* Footer Info */}
                 <div className="p-4 bg-slate-50 dark:bg-slate-950/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-3">
                     <div className="flex items-center gap-2 opacity-60">
-                        <Sparkles className="w-3 h-3 text-emerald-500" />
+                        <Sparkles className="w-3 h-3 -[#7ed957]" />
                         <span className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">{t.poweredBy}</span>
                     </div>
                 </div>

@@ -127,7 +127,7 @@ const AnnouncementBanner = ({ role, top = "0px" }) => {
                 };
             case 'success':
                 return {
-                    bg: 'bg-gradient-to-r from-emerald-500 via-[#7ed957] to-emerald-600',
+                    bg: 'bg-gradient-to-r -[#7ed957] via-[#7ed957] -[#6bc84a]',
                     border: 'border-white/20',
                     icon: <CheckCircle className="w-4 h-4 text-white" />,
                     label: t.update

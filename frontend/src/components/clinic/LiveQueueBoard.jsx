@@ -24,7 +24,7 @@ import { useT } from '../../i18n/useT';
  *   clinics: optional list of clinic names (multi-clinic doctors)
  */
 const STATUS = {
-    in_consultation: { label: 'With doctor', chip: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
+    in_consultation: { label: 'With doctor', chip: '-[#f4fced] -[#2c5e19] -[#b8e392]', dot: '-[#7ed957]' },
     called: { label: 'Called', chip: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500' },
     waiting: { label: 'Waiting', chip: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-400' },
     done: { label: 'Done', chip: 'bg-slate-50 text-slate-500 border-slate-200', dot: 'bg-slate-400' },
@@ -263,7 +263,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
             {/* Stats */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                 <StatTile icon={Hourglass} label="Waiting" value={stats?.waiting ?? 0} tone="bg-amber-50 text-amber-600" />
-                <StatTile icon={Stethoscope} label="With doctor" value={(stats?.inConsultation ?? 0) + (stats?.called ?? 0)} tone="bg-emerald-50 text-emerald-600" />
+                <StatTile icon={Stethoscope} label="With doctor" value={(stats?.inConsultation ?? 0) + (stats?.called ?? 0)} tone="-[#f4fced] -[#4e9e2f]" />
                 <StatTile icon={CheckCircle2} label="Seen today" value={stats?.done ?? 0} tone="bg-sky-50 text-sky-600" />
                 <StatTile icon={LogIn} label="Not arrived" value={stats?.notCheckedIn ?? 0} tone="bg-violet-50 text-violet-600" />
                 <StatTile icon={TimerReset} label="Clears in" value={formatWait(stats?.estimatedClearMinutes ?? 0)} tone="bg-slate-100 text-slate-600" />
@@ -311,7 +311,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                             <div
                                 key={e._id}
                                 className={`flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900 border shadow-sm transition-all ${
-                                    e.queue.status === 'in_consultation' ? 'border-emerald-300 ring-2 ring-emerald-100' :
+                                    e.queue.status === 'in_consultation' ? '-[#9bd86e] ring-2 -[#cce9b5]' :
                                     e.queue.status === 'called' ? 'border-sky-300 ring-2 ring-sky-100' : 'border-slate-100 dark:border-slate-800'
                                 }`}
                             >
@@ -450,7 +450,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
 };
 
 const TONES = {
-    emerald: 'bg-emerald-500 hover:bg-emerald-600 text-white',
+    emerald: '-[#7ed957] hover:-[#6bc84a] text-white',
     sky: 'bg-[#38b6ff] hover:bg-[#2a9de6] text-white',
     rose: 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200',
     slate: 'bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300',

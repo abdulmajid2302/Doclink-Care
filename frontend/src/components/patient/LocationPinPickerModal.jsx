@@ -301,8 +301,8 @@ const LocationPinPickerModal = ({
       {/* Bottom confirm sheet */}
       <div className="shrink-0 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
         <div className={`flex items-start gap-3 mb-4 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+          <div className="w-10 h-10 rounded-xl -[#f4fced] dark:-[#4e9e2f]/30 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5 -[#7ed957]" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">

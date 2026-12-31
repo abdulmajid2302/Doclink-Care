@@ -184,8 +184,8 @@ const AdminSecurity = () => {
                   <div className="flex items-center gap-2">
                     {mfaEnabled ? (
                       <>
-                        <ShieldCheck className="w-5 h-5 text-green-500" />
-                        <span className="font-black text-green-600 dark:text-green-400">2FA Enabled</span>
+                        <ShieldCheck className="w-5 h-5 -[#7ed957]" />
+                        <span className="font-black -[#4e9e2f] dark:-[#7ed957]">2FA Enabled</span>
                       </>
                     ) : (
                       <>
@@ -236,7 +236,7 @@ const AdminSecurity = () => {
                           onClick={() => copyText(setupData.manualEntryKey)}
                           className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-[#38b6ff]"
                         >
-                          {copiedKey ? <CheckCircle className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                          {copiedKey ? <CheckCircle className="w-4 h-4 -[#7ed957]" /> : <Copy className="w-4 h-4" />}
                         </button>
                       </div>
                     </div>
@@ -270,7 +270,7 @@ const AdminSecurity = () => {
                       <button
                         type="submit"
                         disabled={actionLoading || setupCode.length !== 6}
-                        className="px-6 py-3 bg-green-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest disabled:opacity-50"
+                        className="px-6 py-3 -[#6bc84a] text-white rounded-2xl font-black text-xs uppercase tracking-widest disabled:opacity-50"
                       >
                         {actionLoading ? 'Confirming…' : 'Confirm & Enable'}
                       </button>

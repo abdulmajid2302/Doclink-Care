@@ -15,7 +15,7 @@ import {
 import { useT } from '../../i18n/useT';
 
 const STATUS_BADGE = {
-    completed: 'bg-green-100 dark:bg-green-900/40 text-green-600',
+    completed: '-[#ebf8dc] dark:-[#4e9e2f]/40 -[#4e9e2f]',
     confirmed: 'bg-blue-100 dark:bg-blue-900/40 text-blue-600',
     pending: 'bg-amber-100 dark:bg-amber-900/40 text-amber-600',
     cancelled: 'bg-red-100 dark:bg-red-900/40 text-red-500'

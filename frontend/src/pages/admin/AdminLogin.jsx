@@ -218,7 +218,7 @@ const AdminLogin = () => {
 
             {message.text && (
               <div className={`mb-6 p-4 rounded-2xl flex items-center space-x-3 animate-in fade-in slide-in-from-top-2 duration-300 ${message.type === 'success'
-                ? 'bg-green-50 text-green-700 border border-green-100 dark:bg-green-900/20 dark:text-green-400 dark:border-green-900/30'
+                ? '-[#f4fced] -[#2c5e19] border -[#cce9b5] dark:-[#4e9e2f]/20 dark:-[#7ed957] dark:-[#7ed957]/30'
                 : 'bg-red-50 text-red-700 border border-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
                 }`}>
                 {message.type === 'success' ? (

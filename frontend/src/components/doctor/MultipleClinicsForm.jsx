@@ -450,7 +450,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                 required
               />
               {clinic.city && !validationErrors?.[`clinic_${index}_city`] && (
-                <p className="mt-1 text-xs text-green-600">✓ City: {clinic.city}</p>
+                <p className="mt-1 text-xs -[#4e9e2f]">✓ City: {clinic.city}</p>
               )}
             </div>
 

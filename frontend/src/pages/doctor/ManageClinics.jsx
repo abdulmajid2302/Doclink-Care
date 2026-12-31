@@ -458,7 +458,7 @@ const ManageClinics = () => {
                                             <p className="text-slate-600 dark:text-slate-400">{clinic.address}</p>
                                         </div>
                                         <div className="flex items-center gap-2 text-sm">
-                                            <CurrencyIcon className="w-4 h-4 text-green-500" />
+                                            <CurrencyIcon className="w-4 h-4 -[#7ed957]" />
                                             <p className="text-slate-600 dark:text-slate-400 font-bold">Rs. {clinic.consultationFee}</p>
                                         </div>
                                         {clinic.timings && Object.keys(clinic.timings).length > 0 && (
@@ -619,7 +619,7 @@ const ManageClinics = () => {
                                     <button
                                         onClick={handleSaveClinic}
                                         disabled={saving}
-                                        className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-black uppercase tracking-wider hover:from-green-600 hover:to-green-700 transition-all shadow-xl disabled:opacity-50"
+                                        className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r -[#7ed957] -[#6bc84a] text-white rounded-xl font-black uppercase tracking-wider hover:-[#6bc84a] hover:to-green-700 transition-all shadow-xl disabled:opacity-50"
                                     >
                                         {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
                                         {saving ? t.saving : (editingClinic !== null ? t.updateClinic : t.addClinic)}
@@ -718,7 +718,7 @@ const ManageClinics = () => {
                                         <button
                                             onClick={handleVerifyDeletionOTP}
                                             disabled={isDeleting || deleteOtp.length !== 6}
-                                            className="flex-2 flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-black uppercase tracking-wider hover:from-green-600 hover:to-green-700 transition-all shadow-xl shadow-green-500/20 disabled:opacity-50"
+                                            className="flex-2 flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r -[#7ed957] -[#6bc84a] text-white rounded-xl font-black uppercase tracking-wider hover:-[#6bc84a] hover:to-green-700 transition-all shadow-xl -[#7ed957]/20 disabled:opacity-50"
                                         >
                                             {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
                                             {isDeleting ? t.deleting : t.confirmDelete}

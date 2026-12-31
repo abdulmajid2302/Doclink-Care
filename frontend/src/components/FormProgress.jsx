@@ -16,7 +16,7 @@ const FormProgress = ({ currentStep, totalSteps, onStepClick }) => {
             <div
               className={`w-10 h-10 rounded-full flex items-center justify-center mb-2 ${
                 currentStep > index + 1
-                  ? 'bg-green-500 text-white'
+                  ? '-[#7ed957] text-white'
                   : currentStep === index + 1
                   ? 'bg-blue-600 text-white'
                   : 'bg-gray-200 text-gray-500'

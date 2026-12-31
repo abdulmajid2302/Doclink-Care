@@ -23,8 +23,8 @@ const ConfirmActionModal = ({ isOpen, onClose, onConfirm, title, message, confir
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
             <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-slate-800 w-full max-w-sm p-6 animate-in zoom-in-95 fade-in duration-200">
-                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 ${confirmColor === 'green' ? 'bg-green-50' : confirmColor === 'blue' ? 'bg-blue-50' : 'bg-red-50'}`}>
-                    {Icon && <Icon className={`w-7 h-7 ${confirmColor === 'green' ? 'text-green-500' : confirmColor === 'blue' ? 'text-blue-500' : 'text-red-500'}`} />}
+                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 ${confirmColor === 'green' ? '-[#f4fced]' : confirmColor === 'blue' ? 'bg-blue-50' : 'bg-red-50'}`}>
+                    {Icon && <Icon className={`w-7 h-7 ${confirmColor === 'green' ? '-[#7ed957]' : confirmColor === 'blue' ? 'text-blue-500' : 'text-red-500'}`} />}
                 </div>
                 <h3 className="text-lg font-black text-slate-800 dark:text-white text-center tracking-tight">{title}</h3>
                 <p className="text-sm text-gray-500 dark:text-slate-400 text-center mt-2 leading-relaxed">{message}</p>
@@ -38,7 +38,7 @@ const ConfirmActionModal = ({ isOpen, onClose, onConfirm, title, message, confir
                     <button
                         onClick={() => { onConfirm(); onClose(); }}
                         className={`flex-1 py-3 rounded-2xl text-white text-sm font-black uppercase tracking-widest transition-all shadow-lg ${
-                            confirmColor === 'green' ? 'bg-green-500 hover:bg-green-600 shadow-green-200' :
+                            confirmColor === 'green' ? '-[#7ed957] hover:-[#6bc84a] -[#7ed957]' :
                             confirmColor === 'blue' ? 'bg-[#38b6ff] hover:bg-[#2aa8ff] shadow-blue-200' :
                             'bg-red-500 hover:bg-red-600 shadow-red-200'
                         }`}
@@ -67,9 +67,9 @@ const CompletedSuccessModal = ({ isOpen, onClose, patientName }) => {
                     <span className="font-bold text-slate-700 dark:text-slate-200">{patientName}</span>'s appointment has been
                     successfully marked as completed.
                 </p>
-                <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-green-50 dark:bg-green-950/30 rounded-full">
-                    <ShieldCheck className="w-4 h-4 text-green-500" />
-                    <span className="text-xs font-black text-green-600 uppercase tracking-widest">{t('Visit Recorded')}</span>
+                <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 -[#f4fced] dark:-[#4e9e2f]/30 rounded-full">
+                    <ShieldCheck className="w-4 h-4 -[#7ed957]" />
+                    <span className="text-xs font-black -[#4e9e2f] uppercase tracking-widest">{t('Visit Recorded')}</span>
                 </div>
                 <button
                     onClick={onClose}
@@ -87,7 +87,7 @@ const STATUS_FILTERS = ['all', 'pending', 'confirmed', 'completed', 'cancelled']
 const STATUS_CONFIG = {
     pending:   { bg: 'bg-amber-50 dark:bg-amber-950/30', border: 'border-amber-100 dark:border-amber-900/30', text: 'text-amber-600', badge: 'bg-amber-100 dark:bg-amber-900/40 text-amber-600', dot: 'bg-amber-400' },
     confirmed: { bg: 'bg-blue-50 dark:bg-blue-950/20',   border: 'border-blue-100 dark:border-blue-900/30',   text: 'text-blue-600',   badge: 'bg-blue-100 dark:bg-blue-900/40 text-blue-600',   dot: 'bg-blue-400'   },
-    completed: { bg: 'bg-green-50 dark:bg-green-950/20', border: 'border-green-100 dark:border-green-900/30', text: 'text-green-600', badge: 'bg-green-100 dark:bg-green-900/40 text-green-600', dot: 'bg-green-400' },
+    completed: { bg: '-[#f4fced] dark:-[#4e9e2f]/20', border: '-[#cce9b5] dark:-[#7ed957]/30', text: '-[#4e9e2f]', badge: '-[#ebf8dc] dark:-[#4e9e2f]/40 -[#4e9e2f]', dot: '-[#7ed957]' },
     cancelled: { bg: 'bg-red-50 dark:bg-red-950/20',     border: 'border-red-100 dark:border-red-900/30',     text: 'text-red-500',   badge: 'bg-red-100 dark:bg-red-900/40 text-red-500',     dot: 'bg-red-400'   },
 };
 
@@ -346,7 +346,7 @@ const AssistantAppointments = () => {
                                                         <button
                                                             disabled={isLoading}
                                                             onClick={() => requestStatusUpdate(apt._id, 'confirmed')}
-                                                            className="flex items-center gap-1.5 px-4 py-2 bg-green-500 hover:bg-green-600 active:scale-95 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60 shadow-sm shadow-green-200"
+                                                            className="flex items-center gap-1.5 px-4 py-2 -[#7ed957] hover:-[#6bc84a] active:scale-95 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60 shadow-sm -[#7ed957]"
                                                         >
                                                             {isLoading
                                                                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -370,7 +370,7 @@ const AssistantAppointments = () => {
                                                         <button
                                                             disabled={isLoading}
                                                             onClick={() => handleStatusUpdate(apt._id, 'completed')}
-                                                            className="flex items-center gap-1.5 px-4 py-2 bg-[#7ed957] hover:bg-[#6bc84a] active:scale-95 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60 shadow-sm shadow-green-200"
+                                                            className="flex items-center gap-1.5 px-4 py-2 bg-[#7ed957] hover:bg-[#6bc84a] active:scale-95 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60 shadow-sm -[#7ed957]"
                                                         >
                                                             {isLoading
                                                                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -412,7 +412,7 @@ const AssistantAppointments = () => {
                                                                 </button>
                                                             </>
                                                         ) : (
-                                                            <span className="inline-flex items-center gap-1.5 text-xs text-green-500 font-bold">
+                                                            <span className="inline-flex items-center gap-1.5 text-xs -[#7ed957] font-bold">
                                                                 <CheckCircle className="w-3.5 h-3.5" /> {t('Visit completed')}
                                                             </span>
                                                         )}

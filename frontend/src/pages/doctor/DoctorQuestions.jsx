@@ -384,11 +384,11 @@ const DoctorQuestions = () => {
                                                 <p className="text-xs text-slate-700 dark:text-slate-300 line-clamp-3 leading-relaxed">{a.body}</p>
                                             </div>
                                             <div className="flex items-center justify-between mt-2.5">
-                                                <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full flex items-center gap-1 ${a.isHelpful === true ? 'bg-emerald-500/10 text-emerald-600' : a.isHelpful === false ? 'bg-red-500/10 text-red-500' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
+                                                <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full flex items-center gap-1 ${a.isHelpful === true ? '-[#7ed957]/10 -[#4e9e2f]' : a.isHelpful === false ? 'bg-red-500/10 text-red-500' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
                                                     {a.isHelpful === true ? <><CheckCheck className="w-3 h-3" /> {t.helpfulYes}</> : a.isHelpful === false ? t.notHelpful : t.noFeedback}
                                                 </span>
                                                 <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
-                                                    {a.readByPatient ? <><CheckCheck className="w-3 h-3 text-emerald-500" /> {t.read}</> : <><Clock className="w-3 h-3" /> {t.unread}</>}
+                                                    {a.readByPatient ? <><CheckCheck className="w-3 h-3 -[#7ed957]" /> {t.read}</> : <><Clock className="w-3 h-3" /> {t.unread}</>}
                                                 </span>
                                             </div>
                                         </button>
@@ -414,7 +414,7 @@ const DoctorQuestions = () => {
                                     <div className="min-w-0">
                                         <p className="font-black text-sm text-gray-800 dark:text-white truncate">{activeQuestion ? maskLabel(activeQuestion) : ''}</p>
                                         <p className="text-[11px] font-semibold text-gray-400 truncate flex items-center gap-1">
-                                            <ShieldCheck className="w-3 h-3 text-emerald-500" /> {t.subtitle}
+                                            <ShieldCheck className="w-3 h-3 -[#7ed957]" /> {t.subtitle}
                                         </p>
                                     </div>
                                 </div>
@@ -463,8 +463,8 @@ const DoctorQuestions = () => {
                                                 <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">{myAnswer.body}</p>
                                                 <div className="flex items-center gap-2 mt-4">
                                                     {myAnswer.isHelpful === true && (
-                                                        <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center gap-1">
-                                                            <Star className="w-3 h-3 fill-emerald-500" /> {t.helpfulYes}
+                                                        <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full -[#7ed957]/10 -[#4e9e2f] flex items-center gap-1">
+                                                            <Star className="w-3 h-3 -[#7ed957]" /> {t.helpfulYes}
                                                         </span>
                                                     )}
                                                     {myAnswer.isHelpful === false && (
@@ -473,7 +473,7 @@ const DoctorQuestions = () => {
                                                         </span>
                                                     )}
                                                     {myAnswer.readByPatient ? (
-                                                        <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center gap-1">
+                                                        <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full -[#7ed957]/10 -[#4e9e2f] flex items-center gap-1">
                                                             <CheckCheck className="w-3 h-3" /> {t.read}
                                                         </span>
                                                     ) : (

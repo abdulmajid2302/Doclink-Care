@@ -4,7 +4,7 @@ import { translateText } from '../../i18n/useT';
 
 // How soon to see a doctor → colour strip at the top of the answer.
 const URGENCY = {
-    home: { label: 'Home care is fine for now', bar: 'bg-emerald-600', soft: 'bg-emerald-50 dark:bg-emerald-950/30' },
+    home: { label: 'Home care is fine for now', bar: '-[#6bc84a]', soft: '-[#f4fced] dark:-[#4e9e2f]/30' },
     days: { label: 'See a doctor in 2–3 days', bar: 'bg-amber-500', soft: 'bg-amber-50 dark:bg-amber-950/30' },
     today: { label: 'See a doctor today', bar: 'bg-orange-500', soft: 'bg-orange-50 dark:bg-orange-950/30' },
     now: { label: 'Go to hospital now — call 1122', bar: 'bg-red-600', soft: 'bg-red-50 dark:bg-red-950/30' },
@@ -76,18 +76,18 @@ const AIAnswerCard = ({ analysis, lang, t, speaking, onSpeak, DoctorCard, onBook
                 {/* What to do now */}
                 {steps.length > 0 ? (
                     <div data-testid="ai-relief-steps">
-                        <h4 className="text-sm font-black text-emerald-700 dark:text-emerald-400 mb-3">{t?.doNow || tt('What you can do now')}</h4>
+                        <h4 className="text-sm font-black -[#2c5e19] dark:-[#7ed957] mb-3">{t?.doNow || tt('What you can do now')}</h4>
                         <ol className="space-y-2.5">
                             {steps.map((step, i) => (
                                 <li key={i} className="flex items-start gap-3">
-                                    <span className="shrink-0 w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center">{i + 1}</span>
+                                    <span className="shrink-0 w-6 h-6 rounded-full -[#6bc84a] text-white text-xs font-black flex items-center justify-center">{i + 1}</span>
                                     <span className="text-[15px] leading-relaxed text-slate-800 dark:text-slate-100" dir="auto">{step}</span>
                                 </li>
                             ))}
                         </ol>
                     </div>
                 ) : analysis.recommendedAction ? (
-                    <p className="text-[15px] leading-relaxed text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl p-4" dir="auto">{analysis.recommendedAction}</p>
+                    <p className="text-[15px] leading-relaxed -[#2c5e19] dark:-[#7ed957] -[#f4fced] dark:-[#4e9e2f]/30 rounded-2xl p-4" dir="auto">{analysis.recommendedAction}</p>
                 ) : null}
 
                 {/* When to worry */}

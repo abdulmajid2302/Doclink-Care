@@ -274,7 +274,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, o
                 <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
 
                 {/* Sleek Medical Banner */}
-                <div className="relative h-20 md:h-36 bg-gradient-to-r from-blue-50 via-sky-50 to-emerald-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex-shrink-0 border-b border-slate-100 dark:border-slate-800">
+                <div className="relative h-20 md:h-36 bg-gradient-to-r from-blue-50 via-sky-50 -[#f4fced] dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex-shrink-0 border-b border-slate-100 dark:border-slate-800">
                     <button
                         onClick={onClose}
                         className={`absolute top-4 ${isRTL ? 'left-4' : 'right-4'} bg-white/50 hover:bg-white text-slate-600 rounded-full p-2.5 transition-all z-10 backdrop-blur-md shadow-sm border border-slate-200/50 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700`}
@@ -295,7 +295,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, o
                                 size="xl"
                                 className="w-20 h-20 md:w-32 md:h-32 rounded-xl md:rounded-2xl object-cover"
                             />
-                            <div className={`absolute -bottom-1 ${isRTL ? '-left-1' : '-right-1'} md:-bottom-2 ${isRTL ? '-left-2' : '-right-2'} bg-emerald-500 text-white p-1 md:p-1.5 rounded-xl border-4 border-white dark:border-slate-900 shadow-md`} title={t.verifiedProfile}>
+                            <div className={`absolute -bottom-1 ${isRTL ? '-left-1' : '-right-1'} md:-bottom-2 ${isRTL ? '-left-2' : '-right-2'} -[#7ed957] text-white p-1 md:p-1.5 rounded-xl border-4 border-white dark:border-slate-900 shadow-md`} title={t.verifiedProfile}>
                                 <Shield className="w-3 h-3 md:w-4 h-4" />
                             </div>
                         </div>
@@ -326,7 +326,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, o
                                             window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
                                         }
                                     }}
-                                    className={`flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-900/20 px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-all cursor-pointer group text-emerald-600 dark:text-emerald-400 ${isRTL ? 'flex-row-reverse' : ''}`}
+                                    className={`flex items-center gap-1.5 -[#f4fced] dark:-[#4e9e2f]/20 px-2.5 py-1.5 rounded-lg border -[#b8e392] dark:-[#7ed957]/30 hover:-[#ebf8dc] dark:hover:-[#4e9e2f]/30 transition-all cursor-pointer group -[#4e9e2f] dark:-[#7ed957] ${isRTL ? 'flex-row-reverse' : ''}`}
                                     title={t.getDirections || 'Get Directions'}
                                 >
                                     <Map className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
@@ -390,7 +390,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, o
 
                                         {/* Patients */}
                                         <div className={`flex flex-col items-center p-3 md:p-4 bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl shadow-sm text-center`}>
-                                            <Users className="w-4 h-4 text-emerald-500 mb-1.5" />
+                                            <Users className="w-4 h-4 -[#7ed957] mb-1.5" />
                                             <p className="text-base md:text-lg font-black text-slate-800 dark:text-white leading-none">
                                                 {doctor.totalPatients || doctor.completedAppointments || doctor.patientsCount || 0}
                                             </p>
@@ -412,8 +412,8 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, o
                                     <div className={`rounded-2xl border overflow-hidden ${doctor.emergencyAvailableNow ? 'bg-red-50/50 dark:bg-red-950/20 border-red-200 dark:border-red-900/30' : 'bg-sky-50/50 dark:bg-blue-900/10 border-sky-100 dark:border-[#38b6ff]/10'} ${isRTL ? 'text-right' : ''}`}>
                                         <div className={`p-4 md:p-5 ${isRTL ? 'text-right' : ''}`}>
                                             <div className={`flex items-center gap-2 mb-1.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                                <div className={`w-2 h-2 rounded-full animate-ping ${doctor.emergencyAvailableNow ? 'bg-red-500' : 'bg-emerald-500'}`} />
-                                                <span className={`text-[9px] md:text-[10px] font-black uppercase tracking-widest ${doctor.emergencyAvailableNow ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                                                <div className={`w-2 h-2 rounded-full animate-ping ${doctor.emergencyAvailableNow ? 'bg-red-500' : '-[#7ed957]'}`} />
+                                                <span className={`text-[9px] md:text-[10px] font-black uppercase tracking-widest ${doctor.emergencyAvailableNow ? 'text-red-600 dark:text-red-400' : '-[#4e9e2f] dark:-[#7ed957]'}`}>
                                                     {doctor.emergencyAvailableNow ? (t.emergencyAvailableNow || 'Emergency Available') : t.currentlyAccepting}
                                                 </span>
                                             </div>
@@ -458,7 +458,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, o
                                             {[
                                                 { icon: <CheckCircle className="w-4 h-4" />, text: doctor.university ? (isRTL ? `${doctor.university} Ø³Û’ Ù…ÛŒÚˆÛŒÚ©Ù„ Ú©ÛŒ ÚˆÚ¯Ø±ÛŒ` : `Medical Degree from ${doctor.university}`) : t.medicalDegree, color: "text-blue-500" },
                                                 { icon: <CheckCircle className="w-4 h-4" />, text: (isRTL ? `${doctor.specialty} Ù…ÛŒÚº Ø®ØµÙˆØµÛŒ Ø®Ø¯Ù…Ø§Øª` : `${t.specializedPractice} ${doctor.specialty}`), color: "text-blue-500" },
-                                                { icon: <Shield className="w-4 h-4" />, text: t.pmcVerified, color: "text-emerald-500" },
+                                                { icon: <Shield className="w-4 h-4" />, text: t.pmcVerified, color: "-[#7ed957]" },
                                                 { icon: <Award className="w-4 h-4" />, text: t.certifiedProvider, color: "text-amber-500" }
                                             ].map((item, idx) => (
                                                 <div key={idx} className={`flex items-center gap-3 p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/60 dark:border-slate-800 group hover:border-[#38b6ff]/40 transition-all shadow-sm ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
@@ -522,12 +522,12 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, o
                                 <div className="space-y-6">
                                     <div className={`bg-white dark:bg-slate-800 p-5 md:p-8 rounded-[2rem] md:rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm h-full ${isRTL ? 'text-right' : ''}`}>
                                         <h3 className={`text-xl font-black text-slate-900 dark:text-slate-100 mb-8 flex items-center gap-4 uppercase italic ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                            <Landmark className="w-7 h-7 text-emerald-500" />
+                                            <Landmark className="w-7 h-7 -[#7ed957]" />
                                             {t.primaryClinic}
                                         </h3>
                                         <div className="space-y-8">
                                             <div className={`flex items-start gap-4 md:gap-6 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                                <div className="p-3 md:p-4 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500 rounded-2xl shadow-inner">
+                                                <div className="p-3 md:p-4 -[#f4fced] dark:-[#4e9e2f]/20 -[#7ed957] rounded-2xl shadow-inner">
                                                     <MapPin className="w-6 h-6 md:w-8 md:h-8" />
                                                 </div>
                                                 <div className={isRTL ? 'text-right' : 'text-left'}>
@@ -548,7 +548,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, o
                                                         window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
                                                     }
                                                 }}
-                                                className={`w-full py-5 bg-emerald-500 text-white rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] shadow-xl shadow-emerald-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-4 group ${isRTL ? 'flex-row-reverse' : ''}`}
+                                                className={`w-full py-5 -[#7ed957] text-white rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] shadow-xl -[#7ed957]/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-4 group ${isRTL ? 'flex-row-reverse' : ''}`}
                                             >
                                                 <Navigation className="w-5 h-5 group-hover:rotate-45 transition-transform" />
                                                 {t.accessGPS}

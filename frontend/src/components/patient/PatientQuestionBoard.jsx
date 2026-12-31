@@ -367,7 +367,7 @@ const PatientQuestionBoard = ({ isOpen, onClose, embedded = false }) => {
                                     <div key={a.answerId} className="rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2.5 min-w-0">
-                                                <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                                                <div className="w-9 h-9 rounded-2xl -[#7ed957]/10 -[#7ed957] flex items-center justify-center shrink-0">
                                                     <Stethoscope className="w-4 h-4" />
                                                 </div>
                                                 <div className="min-w-0">
@@ -388,8 +388,8 @@ const PatientQuestionBoard = ({ isOpen, onClose, embedded = false }) => {
                                                     onClick={() => markHelpful(a.answerId, true)}
                                                     disabled={a.isHelpful === true}
                                                     className={`flex items-center gap-1 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border transition-all ${a.isHelpful === true
-                                                        ? 'bg-emerald-500 text-white border-emerald-500'
-                                                        : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-600 hover:border-emerald-300'}`}
+                                                        ? '-[#7ed957] text-white -[#7ed957]'
+                                                        : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:-[#f4fced] dark:hover:-[#4e9e2f]/30 hover:-[#4e9e2f] hover:-[#9bd86e]'}`}
                                                 >
                                                     <Star className={`w-3 h-3 ${a.isHelpful === true ? 'fill-white' : ''}`} /> {t.helpful}
                                                 </button>
@@ -515,8 +515,8 @@ const PatientQuestionBoard = ({ isOpen, onClose, embedded = false }) => {
                                                 <MessageSquare className="w-3 h-3" /> {q.answerCount || 0} {t.answers}
                                             </span>
                                             {q.unreadAnswerCount > 0 && (
-                                                <span className="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[9px] font-black uppercase tracking-widest">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> {q.unreadAnswerCount} {t.newAnswerBadge}
+                                                <span className="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-full -[#7ed957]/10 -[#4e9e2f] text-[9px] font-black uppercase tracking-widest">
+                                                    <span className="w-1.5 h-1.5 rounded-full -[#7ed957] animate-pulse" /> {q.unreadAnswerCount} {t.newAnswerBadge}
                                                 </span>
                                             )}
                                         </div>

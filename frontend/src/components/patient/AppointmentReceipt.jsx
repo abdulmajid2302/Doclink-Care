@@ -365,7 +365,7 @@ const AppointmentReceipt = ({ isOpen, onClose, appointment }) => {
                         </div>
                         <div className={`flex justify-between items-center ${isRTL ? 'flex-row-reverse' : ''}`}>
                             <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">{t.serviceFee}</span>
-                            <span className="text-xs font-black text-emerald-500">{t.free}</span>
+                            <span className="text-xs font-black -[#7ed957]">{t.free}</span>
                         </div>
                         <div className={`flex justify-between items-center pt-3 border-t border-slate-200 dark:border-slate-700 ${isRTL ? 'flex-row-reverse' : ''}`}>
                             <div className={`flex items-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>

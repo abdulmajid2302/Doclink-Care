@@ -43,7 +43,7 @@ const QueueStatusCard = ({ appointmentId }) => {
 
     if (view.status === 'called' || view.status === 'in_consultation') {
         return (
-            <div className="p-3 rounded-xl bg-emerald-500 text-white flex items-center gap-3 shadow-lg shadow-emerald-500/20">
+            <div className="p-3 rounded-xl -[#7ed957] text-white flex items-center gap-3 shadow-lg -[#7ed957]/20">
                 {view.status === 'called'
                     ? <BellRing className="w-5 h-5 shrink-0 animate-pulse" />
                     : <Stethoscope className="w-5 h-5 shrink-0" />}

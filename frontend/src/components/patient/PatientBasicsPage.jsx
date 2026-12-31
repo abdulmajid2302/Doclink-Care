@@ -341,7 +341,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                 {livePills.map((pill) => (
                                     <span
                                         key={pill}
-                                        className="px-3 py-1 rounded-full bg-[#f1faf4] border border-[#c6ebd1] text-[11px] font-bold text-[#14532d]"
+                                        className="px-3 py-1 rounded-full bg-[#f1faf4] border border-[#c6ebd1] text-[11px] font-bold text-[#1d4010]"
                                     >
                                         {pill}
                                     </span>
@@ -402,7 +402,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                     onClick={() => onAnswer('no')}
                     className={`py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-[0.98] ${
                         answer === 'no'
-                            ? 'bg-[#ebf8dc] border-[#b8e392] text-[#14532d] shadow-xs'
+                            ? 'bg-[#ebf8dc] border-[#b8e392] text-[#1d4010] shadow-xs'
                             : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100/70'
                     }`}
                 >
@@ -445,7 +445,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                     onClick={() => onToggle(opt)}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                                         active
-                                            ? 'bg-[#ebf8dc] border-[#a8dcb9] text-[#14532d]'
+                                            ? 'bg-[#ebf8dc] border-[#a8dcb9] text-[#1d4010]'
                                             : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-[#b8e392] hover:bg-[#f4fced]'
                                     }`}
                                 >
@@ -461,7 +461,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                     key={extra}
                                     type="button"
                                     onClick={() => onToggle(extra)}
-                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-[#ebf8dc] border-[#a8dcb9] text-[#14532d]"
+                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-[#ebf8dc] border-[#a8dcb9] text-[#1d4010]"
                                 >
                                     <Check className="w-3 h-3 inline mr-1 -mt-0.5 text-[#7ed957]" />
                                     {extra}
@@ -576,7 +576,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                             {livePills.map((pill) => (
                                 <span
                                     key={pill}
-                                    className="px-2.5 py-0.5 rounded-full bg-white border border-[#cce9b5] text-[10px] font-bold text-[#14532d] dl-fade-in"
+                                    className="px-2.5 py-0.5 rounded-full bg-white border border-[#cce9b5] text-[10px] font-bold text-[#1d4010] dl-fade-in"
                                 >
                                     {pill}
                                 </span>
@@ -666,7 +666,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                             onClick={() => setAge(String(preset))}
                                             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                                                 age === String(preset)
-                                                    ? 'bg-[#ebf8dc] border-[#a8dcb9] text-[#14532d]'
+                                                    ? 'bg-[#ebf8dc] border-[#a8dcb9] text-[#1d4010]'
                                                     : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
                                             }`}
                                         >
@@ -751,7 +751,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
 
                             {bmi && bmi >= 10 && bmi <= 65 && (
                                 <div className="flex items-center justify-between rounded-xl bg-[#f4fced] border border-[#cce9b5] px-4 py-2.5 dl-fade-in">
-                                    <span className="text-xs font-semibold text-[#14532d]">
+                                    <span className="text-xs font-semibold text-[#1d4010]">
                                         Estimated BMI (for your doctor&apos;s reference)
                                     </span>
                                     <span className="text-sm font-black text-[#4e9e2f] tabular-nums">{bmi}</span>
@@ -802,7 +802,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                 onClick={() => setBlood('')}
                                 className={`w-full py-2.5 rounded-xl border text-xs font-bold transition-all ${
                                     !blood
-                                        ? 'bg-[#ebf8dc] border-[#b8e392] text-[#14532d]'
+                                        ? 'bg-[#ebf8dc] border-[#b8e392] text-[#1d4010]'
                                         : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
                                 }`}
                             >
@@ -942,7 +942,7 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 rounded-xl bg-[#f4fced] border border-[#d6f2df] px-3.5 py-2.5 text-xs text-[#14532d] font-medium">
+                            <div className="flex items-center gap-2 rounded-xl bg-[#f4fced] border border-[#d6f2df] px-3.5 py-2.5 text-xs text-[#1d4010] font-medium">
                                 <Lock className="w-3.5 h-3.5 shrink-0 text-[#4e9e2f]" />
                                 Private &amp; encrypted — only shared with doctors you choose.
                             </div>

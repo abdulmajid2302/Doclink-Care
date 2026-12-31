@@ -39,7 +39,7 @@ const ConflictWarningModal = ({ isOpen, onClose, doctorName, preferredTime, pref
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="flex items-center gap-3 p-3.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
-                                    <Calendar className="w-4 h-4 text-emerald-500" />
+                                    <Calendar className="w-4 h-4 -[#7ed957]" />
                                     <div className="min-w-0">
                                         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('Date')}</p>
                                         <p className="text-[11px] font-black text-slate-900 dark:text-white truncate">
@@ -48,7 +48,7 @@ const ConflictWarningModal = ({ isOpen, onClose, doctorName, preferredTime, pref
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-3 p-3.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
-                                    <Clock className="w-4 h-4 text-emerald-500" />
+                                    <Clock className="w-4 h-4 -[#7ed957]" />
                                     <div className="min-w-0">
                                         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('Time')}</p>
                                         <p className="text-[11px] font-black text-slate-900 dark:text-white truncate">{preferredTime || '--:--'}</p>

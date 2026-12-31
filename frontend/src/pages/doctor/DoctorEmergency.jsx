@@ -16,7 +16,7 @@ const URGENCY_STYLES = {
     critical: 'bg-red-500/10 text-red-500 border-red-500/30',
     high: 'bg-orange-500/10 text-orange-500 border-orange-500/30',
     medium: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
-    low: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+    low: '-[#7ed957]/10 -[#4e9e2f] -[#7ed957]/30'
 };
 
 const STATUS_LABELS = { active: 'Open', assigned: 'Assigned', resolved: 'Resolved', cancelled: 'Cancelled' };
@@ -303,7 +303,7 @@ const DoctorEmergency = () => {
 
             <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-gray-50 dark:border-slate-800">
                 <span className="flex items-center gap-1.5 text-[11px] font-bold text-gray-400">
-                    <BadgeCheck className="w-3.5 h-3.5 text-emerald-500" />
+                    <BadgeCheck className="w-3.5 h-3.5 -[#7ed957]" />
                     Posted by {c.postedBy ? `Dr. ${c.postedBy.name}` : 'GP'} {c.postedBy?.city ? `(${c.postedBy.city})` : ''}
                 </span>
             </div>
@@ -367,7 +367,7 @@ const DoctorEmergency = () => {
                             onClick={() => (callState.running && callState.caseId === c.caseId ? endCall(c.caseId) : startCall(c.caseId))}
                             className={`flex-1 py-2.5 rounded-xl text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 ${callState.running && callState.caseId === c.caseId
                                 ? 'bg-red-500 hover:bg-red-600'
-                                : 'bg-emerald-500 hover:bg-emerald-600'}`}
+                                : '-[#7ed957] hover:-[#6bc84a]'}`}
                         >
                             {callState.running && callState.caseId === c.caseId
                                 ? <><PhoneOff className="w-4 h-4" /> {t('End Call')}</>
@@ -380,7 +380,7 @@ const DoctorEmergency = () => {
                             onChange={(e) => setCallState((p) => ({ ...p, notes: e.target.value }))}
                             rows={2}
                             placeholder={t('Call notes (advice given, referrals...)')}
-                            className="w-full resize-none rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
+                            className="w-full resize-none rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:-[#7ed957]/40"
                         />
                     )}
                     {c.callLog?.durationSec > 0 && !(callState.running && callState.caseId === c.caseId) && (
@@ -392,7 +392,7 @@ const DoctorEmergency = () => {
                     <button
                         type="button"
                         onClick={() => { setOutcomePanel(c.caseId); setOutcomeForm({ summary: '', suggestedFollowUp: '' }); }}
-                        className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-widest flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                        className="w-full py-2.5 rounded-xl -[#7ed957] hover:-[#6bc84a] text-white text-xs font-black uppercase tracking-widest flex items-center justify-center gap-1.5 active:scale-[0.98]"
                     >
                         <FileText className="w-4 h-4" /> {t('Document Outcome')}
                     </button>
@@ -477,7 +477,7 @@ const DoctorEmergency = () => {
                         <div key={bid.id} className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-sm p-4 space-y-3">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-600 text-[10px] font-black uppercase tracking-wider">Fee: Rs {bid.fee}</span>
-                                <span className={`px-2 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wider ${bid.status === 'selected' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30' : bid.status === 'declined' ? 'bg-red-500/10 text-red-500 border-red-500/30' : 'bg-gray-100 text-gray-500'}`}>
+                                <span className={`px-2 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wider ${bid.status === 'selected' ? '-[#7ed957]/10 -[#4e9e2f] -[#7ed957]/30' : bid.status === 'declined' ? 'bg-red-500/10 text-red-500 border-red-500/30' : 'bg-gray-100 text-gray-500'}`}>
                                     {bid.status}
                                 </span>
                             </div>
@@ -500,9 +500,9 @@ const DoctorEmergency = () => {
                     {tab === 'resolved' && (resolutions.length === 0 ? (
                         <EmptyState icon={<CheckCircle2 className="w-10 h-10 text-slate-300" />} text="No resolutions yet." sub="Documented outcomes build your professional record." />
                     ) : resolutions.map((c) => (
-                        <div key={c.caseId} className="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200/60 dark:border-emerald-800/40 shadow-sm p-4 space-y-2">
+                        <div key={c.caseId} className="bg-white dark:bg-slate-900 rounded-2xl border -[#b8e392]/60 dark:-[#7ed957]/40 shadow-sm p-4 space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="flex items-center gap-1 text-[10px] font-black text-emerald-600 uppercase tracking-wider"><CheckCircle2 className="w-3.5 h-3.5" /> {t('Resolved')}</span>
+                                <span className="flex items-center gap-1 text-[10px] font-black -[#4e9e2f] uppercase tracking-wider"><CheckCircle2 className="w-3.5 h-3.5" /> {t('Resolved')}</span>
                                 <span className="text-[10px] font-bold text-gray-400">{new Date(c.outcome?.documentedAt || c.updatedAt).toLocaleDateString()}</span>
                             </div>
                             <p className="text-sm font-black text-gray-800 dark:text-white leading-snug">{c.complaint}</p>
@@ -623,11 +623,11 @@ const DoctorEmergency = () => {
                                     <p className="text-[11px] font-bold text-gray-400">{b.doctor?.specialization} · {b.doctor?.city}</p>
                                     {b.message && <p className="text-xs text-gray-500">{b.message}</p>}
                                     {b.status === 'pending' && bidsPanelCase.status === 'active' && (
-                                        <button type="button" onClick={() => acceptBid(bidsPanelCase.caseId, b.id)} className="mt-2 w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                                        <button type="button" onClick={() => acceptBid(bidsPanelCase.caseId, b.id)} className="mt-2 w-full py-2 rounded-xl -[#7ed957] hover:-[#6bc84a] text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
                                             <CheckCircle2 className="w-3.5 h-3.5" /> {t('Accept This Bid')}
                                         </button>
                                     )}
-                                    {b.status === 'selected' && <p className="text-[11px] font-black text-emerald-600 uppercase">{t('Accepted')}</p>}
+                                    {b.status === 'selected' && <p className="text-[11px] font-black -[#4e9e2f] uppercase">{t('Accepted')}</p>}
                                     {b.status === 'declined' && <p className="text-[11px] font-black text-red-400 uppercase">{t('Declined')}</p>}
                                 </div>
                             ))}
@@ -642,23 +642,23 @@ const DoctorEmergency = () => {
                     <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setOutcomePanel(null)} />
                     <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-lg">
                         <div className="px-6 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
-                            <h3 className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2"><FileText className="w-5 h-5 text-emerald-500" /> {t('Document Outcome')}</h3>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2"><FileText className="w-5 h-5 -[#7ed957]" /> {t('Document Outcome')}</h3>
                             <button type="button" onClick={() => setOutcomePanel(null)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></button>
                         </div>
                         <div className="px-6 py-4 space-y-4">
                             <p className="text-xs text-gray-500">{t('This outcome becomes part of your professional record and is shared with the posting GP.')}</p>
                             <div>
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Outcome Summary *')}</label>
-                                <textarea rows={4} value={outcomeForm.summary} onChange={(e) => setOutcomeForm((p) => ({ ...p, summary: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40" placeholder={t('Diagnosis reached, guidance given, treatment recommended...')} />
+                                <textarea rows={4} value={outcomeForm.summary} onChange={(e) => setOutcomeForm((p) => ({ ...p, summary: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:-[#7ed957]/40" placeholder={t('Diagnosis reached, guidance given, treatment recommended...')} />
                             </div>
                             <div>
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Suggested Follow-up')}</label>
-                                <textarea rows={2} value={outcomeForm.suggestedFollowUp} onChange={(e) => setOutcomeForm((p) => ({ ...p, suggestedFollowUp: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
+                                <textarea rows={2} value={outcomeForm.suggestedFollowUp} onChange={(e) => setOutcomeForm((p) => ({ ...p, suggestedFollowUp: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:-[#7ed957]/40" />
                             </div>
                         </div>
                         <div className="px-6 py-4 border-t border-gray-100 dark:border-slate-800 flex gap-3">
                             <button type="button" onClick={() => setOutcomePanel(null)} className="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-gray-500 text-sm font-black">{t('Cancel')}</button>
-                            <button type="button" onClick={() => submitOutcome(outcomePanel)} disabled={submitting} className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-[0.98]">
+                            <button type="button" onClick={() => submitOutcome(outcomePanel)} disabled={submitting} className="flex-1 py-2.5 rounded-xl -[#7ed957] hover:-[#6bc84a] text-white text-sm font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-[0.98]">
                                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />} Save Outcome
                             </button>
                         </div>

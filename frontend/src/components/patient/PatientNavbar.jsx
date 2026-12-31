@@ -336,7 +336,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                         )}
                       </div>
                       {/* Overlapping Verified Badge */}
-                      <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center shadow-sm">
+                      <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 -[#7ed957] rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center shadow-sm">
                         <Activity className="hidden" />
                         <Landmark className="hidden" />
                         <div className="flex items-center justify-center">
@@ -379,7 +379,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                       {/*
                       <button
                         onClick={() => { window.dispatchEvent(new Event('openLabVault')); setIsProfileOpen(false); }}
-                        className={`w-full flex items-center space-x-3 px-4 py-2.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-all text-sm font-bold ${isRTL ? 'space-x-reverse justify-start text-right' : ''}`}
+                        className={`w-full flex items-center space-x-3 px-4 py-2.5 -[#4e9e2f] hover:-[#f4fced] dark:hover:-[#4e9e2f]/20 transition-all text-sm font-bold ${isRTL ? 'space-x-reverse justify-start text-right' : ''}`}
                       >
                         <Sparkles className="w-4 h-4 shrink-0" />
                         <span>{t.healthVault}</span>
@@ -535,9 +535,9 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   </div>
                   <div className="min-w-0">
                     <p className="font-black text-[#0f172a] dark:text-slate-100 text-lg tracking-tight truncate">{patientName || t.patient}</p>
-                    <div className={`flex items-center gap-1.5 mt-1 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-100 dark:border-emerald-500/20 w-fit ${isRTL ? 'flex-row-reverse' : ''}`}>
-                      <Activity className="w-3 h-3 text-emerald-500 shrink-0" />
-                      <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest leading-none">{t.verifiedAccount}</p>
+                    <div className={`flex items-center gap-1.5 mt-1 -[#f4fced] dark:-[#7ed957]/10 px-2 py-1 rounded-lg border -[#cce9b5] dark:-[#7ed957]/20 w-fit ${isRTL ? 'flex-row-reverse' : ''}`}>
+                      <Activity className="w-3 h-3 -[#7ed957] shrink-0" />
+                      <p className="text-[10px] font-black -[#4e9e2f] dark:-[#7ed957] uppercase tracking-widest leading-none">{t.verifiedAccount}</p>
                     </div>
                   </div>
                 </div>

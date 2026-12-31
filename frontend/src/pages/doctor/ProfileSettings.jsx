@@ -820,7 +820,7 @@ const ProfileSettings = () => {
                                             alt={t('Preview')}
                                             className="w-48 h-48 rounded-full object-cover shadow-xl border-4 border-blue-100"
                                         />
-                                        <div className="absolute -bottom-2 -right-2 bg-green-500 text-white rounded-full p-2 shadow-lg">
+                                        <div className="absolute -bottom-2 -right-2 -[#7ed957] text-white rounded-full p-2 shadow-lg">
                                             <Check className="w-5 h-5" />
                                         </div>
                                     </div>
@@ -839,15 +839,15 @@ const ProfileSettings = () => {
                                     <p className="text-xs font-bold text-blue-900 uppercase tracking-wider">{t('Image Validation')}</p>
                                     <div className="space-y-1.5">
                                         <div className="flex items-center gap-2 text-sm">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                            <div className="w-1.5 h-1.5 rounded-full -[#7ed957]"></div>
                                             <span className="text-gray-700">Format: {selectedFile?.type.split('/')[1]?.toUpperCase()}</span>
                                         </div>
                                         <div className="flex items-center gap-2 text-sm">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                            <div className="w-1.5 h-1.5 rounded-full -[#7ed957]"></div>
                                             <span className="text-gray-700">{t('Size: Under 5MB')}</span>
                                         </div>
                                         <div className="flex items-center gap-2 text-sm">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                            <div className="w-1.5 h-1.5 rounded-full -[#7ed957]"></div>
                                             <span className="text-gray-700">{t('Quality: Professional')}</span>
                                         </div>
                                     </div>
@@ -995,7 +995,7 @@ const ProfileSettings = () => {
                                             <button
                                                 onClick={handleVerifyOTP}
                                                 disabled={verifying || otp.length !== 6}
-                                                className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-black uppercase tracking-wider hover:from-green-600 hover:to-green-700 transition-all shadow-lg disabled:opacity-50"
+                                                className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r -[#7ed957] -[#6bc84a] text-white rounded-xl font-black uppercase tracking-wider hover:-[#6bc84a] hover:to-green-700 transition-all shadow-lg disabled:opacity-50"
                                             >
                                                 {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                                                 {verifying ? 'Verifying...' : 'Verify'}

@@ -1234,7 +1234,7 @@ const DoctorSignup = () => {
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex items-center justify-center p-2 sm:p-4 py-8 sm:py-12 relative overflow-hidden transition-colors duration-300">
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 dark:bg-blue-900/20 rounded-full blur-[100px] opacity-50"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-green-100 dark:bg-green-900/20 rounded-full blur-[100px] opacity-50"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] -[#ebf8dc] dark:-[#4e9e2f]/20 rounded-full blur-[100px] opacity-50"></div>
 
       <div className="max-w-4xl w-full z-10 px-0 sm:px-4">
         {/* Header - Improved for mobile */}
@@ -1263,7 +1263,7 @@ const DoctorSignup = () => {
                 >
                   <div className={`
                     w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center mb-2 sm:mb-3 transition-all duration-500
-                    ${isCompleted ? 'bg-[#7ed957] text-white shadow-lg shadow-green-500/20' :
+                    ${isCompleted ? 'bg-[#7ed957] text-white shadow-lg -[#7ed957]/20' :
                       isActive ? 'bg-[#38b6ff] text-white shadow-xl shadow-blue-500/20 scale-105 sm:scale-110' :
                         'bg-white dark:bg-slate-800 border-2 border-gray-100 dark:border-slate-700 text-gray-400 dark:text-slate-500'}
                   `}>

@@ -271,7 +271,7 @@ const DoctorLogin = () => {
           </div>
 
           {successMessage && (
-            <div className="mb-6 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 px-4 py-3 rounded-2xl text-sm font-medium animate-in fade-in slide-in-from-top-2">
+            <div className="mb-6 -[#f4fced] dark:-[#4e9e2f]/30 border -[#cce9b5] dark:-[#7ed957]/50 -[#2c5e19] dark:-[#7ed957] px-4 py-3 rounded-2xl text-sm font-medium animate-in fade-in slide-in-from-top-2">
               {successMessage}
             </div>
           )}

@@ -59,7 +59,7 @@ const translations = {
         healthIntelligence: "Health Intelligence",
         labReport: "Lab Report",
         analyzerPro: "Analyzer Pro",
-        labDescription: "Upload medical reports or blood tests. Get instant summaries translated into <span class=\"font-bold text-white border-b-2 border-emerald-500/50 pb-0.5\">Urdu & Sindhi</span> automatically.",
+        labDescription: "Upload medical reports or blood tests. Get instant summaries translated into <span class=\"font-bold text-white border-b-2 -[#7ed957]/50 pb-0.5\">Urdu & Sindhi</span> automatically.",
         uploadReport: "Upload Report",
         openAIVision: "OpenAI Vision",
         biomarkers: "Biomarkers",
@@ -104,7 +104,7 @@ const translations = {
         healthIntelligence: "صحت کی معلومات",
         labReport: "لیب رپورٹ",
         analyzerPro: "تجزیہ کار پرو",
-        labDescription: "میڈیکل رپورٹس یا خون کے ٹیسٹ اپ لوڈ کریں۔ سسٹم خودکار طور پر اس کا آسان <span class=\"font-bold text-white border-b-2 border-emerald-500/50 pb-0.5\">اردو اور سندھی</span> میں خلاصہ پیش کرے گا۔",
+        labDescription: "میڈیکل رپورٹس یا خون کے ٹیسٹ اپ لوڈ کریں۔ سسٹم خودکار طور پر اس کا آسان <span class=\"font-bold text-white border-b-2 -[#7ed957]/50 pb-0.5\">اردو اور سندھی</span> میں خلاصہ پیش کرے گا۔",
         uploadReport: "رپورٹ اپ لوڈ کریں",
         openAIVision: "اوپن اے آئی وژن",
         biomarkers: "بائیومارکرز",
@@ -149,7 +149,7 @@ const translations = {
         healthIntelligence: "صحت جي ڄاڻ",
         labReport: "ليب رپورٽ",
         analyzerPro: "تجزيو ڪندڙ پرو",
-        labDescription: "ميڊيڪل رپورٽون يا رت جا ٽيسٽ اپ لوڊ ڪريو. سسٽم پاڻمرادو ان جو آسان <span class=\"font-bold text-white border-b-2 border-emerald-500/50 pb-0.5\">سنڌي ۽ اردو</span> ۾ خلاصو پيش ڪندو.",
+        labDescription: "ميڊيڪل رپورٽون يا رت جا ٽيسٽ اپ لوڊ ڪريو. سسٽم پاڻمرادو ان جو آسان <span class=\"font-bold text-white border-b-2 -[#7ed957]/50 pb-0.5\">سنڌي ۽ اردو</span> ۾ خلاصو پيش ڪندو.",
         uploadReport: "رپورٽ اپ لوڊ ڪيو",
         openAIVision: "اوپن اي آءِ ويزن",
         biomarkers: "بائيو مارڪرز",
@@ -355,7 +355,7 @@ const DoctorDiscovery = ({
                                                     e.stopPropagation();
                                                     onAskDoctorClick();
                                                 }}
-                                                className="bg-[#7ed957] hover:bg-[#22c55e] text-white px-4 py-2 rounded-full font-black uppercase text-[10px] tracking-wider shadow-md shadow-[#7ed957]/20 transition-all flex items-center gap-1.5 active:scale-95"
+                                                className="bg-[#7ed957] hover:bg-[#7ed957] text-white px-4 py-2 rounded-full font-black uppercase text-[10px] tracking-wider shadow-md shadow-[#7ed957]/20 transition-all flex items-center gap-1.5 active:scale-95"
                                             >
                                                 <Stethoscope size={13} /> Chat with a Doctor
                                             </button>
@@ -381,22 +381,22 @@ const DoctorDiscovery = ({
                     {showLabAnalyzerCard && (
                         <div
                             onClick={onShowLabModal}
-                            className="relative overflow-hidden bg-slate-900 rounded-[2rem] p-5 md:p-8 text-white shadow-2xl border border-emerald-500/20 w-full max-w-7xl cursor-pointer group transition-all duration-500 hover:border-emerald-500/40 hover:-translate-y-1 hover:shadow-[0_15px_40px_-10px_rgba(16,185,129,0.3)]"
+                            className="relative overflow-hidden bg-slate-900 rounded-[2rem] p-5 md:p-8 text-white shadow-2xl border -[#7ed957]/20 w-full max-w-7xl cursor-pointer group transition-all duration-500 hover:-[#7ed957]/40 hover:-translate-y-1 hover:shadow-[0_15px_40px_-10px_rgba(16,185,129,0.3)]"
                         >
-                            <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-emerald-500/10 blur-[100px] -mr-20 -mt-20 group-hover:bg-emerald-500/20 transition-colors duration-700 pointer-events-none" />
+                            <div className="absolute top-0 right-0 w-[400px] h-[400px] -[#7ed957]/10 blur-[100px] -mr-20 -mt-20 group-hover:-[#7ed957]/20 transition-colors duration-700 pointer-events-none" />
                             <div className="absolute bottom-0 left-0 w-64 h-64 bg-teal-500/5 blur-[80px] -ml-20 -mb-20 pointer-events-none" />
 
                             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8">
                                 <div className={`flex-1 space-y-4 ${isRTL ? 'text-right' : 'text-center md:text-left'} max-w-xl`}>
                                     <div className="inline-flex items-center gap-3">
-                                        <div className="px-4 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
-                                            <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-emerald-400">{t.healthIntelligence}</span>
+                                        <div className="px-4 py-1.5 -[#7ed957]/10 border -[#7ed957]/20 rounded-full">
+                                            <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest -[#7ed957]">{t.healthIntelligence}</span>
                                         </div>
                                     </div>
 
                                     <h2 className="text-3xl md:text-4xl font-black tracking-tight leading-tight text-white uppercase drop-shadow-sm">
                                         {t.labReport}<br />
-                                        <span className="text-emerald-400">{t.analyzerPro}</span>
+                                        <span className="-[#7ed957]">{t.analyzerPro}</span>
                                     </h2>
 
                                     <p
@@ -405,11 +405,11 @@ const DoctorDiscovery = ({
                                     />
 
                                     <div className="flex flex-wrap items-center gap-4 pt-1 justify-center md:justify-start">
-                                        <button className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 px-6 py-3 rounded-full font-black uppercase text-[10px] tracking-widest shadow-xl shadow-emerald-500/20 active:scale-95 transition-all flex items-center gap-2">
+                                        <button className="-[#7ed957] hover:-[#7ed957] text-slate-900 px-6 py-3 rounded-full font-black uppercase text-[10px] tracking-widest shadow-xl -[#7ed957]/20 active:scale-95 transition-all flex items-center gap-2">
                                             <FileUp className="w-4 h-4" /> {t.uploadReport}
                                         </button>
                                         <span className="text-[10px] font-bold text-slate-300 tracking-widest uppercase flex items-center gap-1.5 bg-white/5 border border-white/5 px-4 py-2.5 rounded-full">
-                                            <Sparkles className="w-3 h-3 text-emerald-400" /> {t.openAIVision}
+                                            <Sparkles className="w-3 h-3 -[#7ed957]" /> {t.openAIVision}
                                         </span>
                                     </div>
                                 </div>
@@ -421,15 +421,15 @@ const DoctorDiscovery = ({
                                         <span className="text-[10px] font-bold text-slate-400 tracking-widest uppercase">{t.biomarkers}</span>
                                     </div>
                                     <div className="flex flex-col">
-                                        <span className="text-xl font-bold text-emerald-400">0.5s</span>
+                                        <span className="text-xl font-bold -[#7ed957]">0.5s</span>
                                         <span className="text-[10px] font-bold text-slate-400 tracking-widest uppercase">{t.analysisTime}</span>
                                     </div>
                                 </div>
 
                                 {/* RIGHT ICON BOX */}
                                 <div className="hidden md:flex relative w-40 h-40 shrink-0 items-center justify-center bg-white/5 border border-white/10 rounded-3xl shadow-2xl backdrop-blur-xl transform rotate-3 group-hover:rotate-0 transition-all duration-500">
-                                    <div className="absolute inset-0 bg-emerald-500/10 rounded-3xl" />
-                                    <FileText className="w-16 h-16 text-emerald-400 drop-shadow-[0_0_15px_rgba(52,211,153,0.5)] z-10" />
+                                    <div className="absolute inset-0 -[#7ed957]/10 rounded-3xl" />
+                                    <FileText className="w-16 h-16 -[#7ed957] drop-shadow-[0_0_15px_rgba(52,211,153,0.5)] z-10" />
                                 </div>
                             </div>
                         </div>
@@ -445,7 +445,7 @@ const DoctorDiscovery = ({
                         <div className="grid grid-cols-4">
                             {[
                                 onAskAllDoctorsClick && { id: 'qh-ask-all', label: 'Ask all doctors', Icon: MessagesSquare, tone: 'text-sky-600 bg-sky-50 dark:bg-sky-500/15', onClick: onAskAllDoctorsClick },
-                                onAskDoctorClick && { id: 'qh-chat', label: 'Private chat', Icon: MessageCircle, tone: 'text-green-600 bg-green-50 dark:bg-green-500/15', onClick: onAskDoctorClick },
+                                onAskDoctorClick && { id: 'qh-chat', label: 'Private chat', Icon: MessageCircle, tone: '-[#4e9e2f] -[#f4fced] dark:-[#7ed957]/15', onClick: onAskDoctorClick },
                                 showInstantDoctorCard && { id: 'qh-video', label: 'Video consult', Icon: Video, tone: 'text-violet-600 bg-violet-50 dark:bg-violet-500/15', onClick: onInstantDoctorClick },
                                 showCareJourneyCard && { id: 'qh-how', label: 'How it works', Icon: Route, tone: 'text-amber-600 bg-amber-50 dark:bg-amber-500/15', onClick: () => setShowHowItWorks(true) },
                             ].filter(Boolean).map(({ id, label, Icon, tone, onClick }) => (

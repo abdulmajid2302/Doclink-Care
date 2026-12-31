@@ -171,7 +171,7 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
                     <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
                       {s.deviceLabel || 'Web browser'}
                       {s.isCurrent && (
-                        <span className="ml-2 text-[10px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
+                        <span className="ml-2 text-[10px] font-black uppercase tracking-wider -[#4e9e2f] -[#f4fced] dark:-[#4e9e2f]/40 px-2 py-0.5 rounded-full">
                           {t('This device')}
                         </span>
                       )}

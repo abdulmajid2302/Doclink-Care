@@ -12,11 +12,11 @@ import { ADMIN_PATH } from "../../utils/config";
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: `${ADMIN_PATH}/dashboard`, activeClass: 'bg-[#0f172a] dark:bg-white/15 text-white', accent: 'bg-slate-600', iconActive: 'bg-slate-700' },
   { key: 'doctors', label: 'Doctors', icon: Stethoscope, path: `${ADMIN_PATH}/doctors`, activeClass: 'bg-[#38b6ff] text-white', accent: 'bg-[#38b6ff]', iconActive: 'bg-blue-600' },
-  { key: 'patients', label: 'Patients', icon: Users, path: `${ADMIN_PATH}/patients`, activeClass: 'bg-[#7ed957] text-white', accent: 'bg-[#7ed957]', iconActive: 'bg-green-600' },
+  { key: 'patients', label: 'Patients', icon: Users, path: `${ADMIN_PATH}/patients`, activeClass: 'bg-[#7ed957] text-white', accent: 'bg-[#7ed957]', iconActive: '-[#6bc84a]' },
   { key: 'analytics', label: 'Analytics', icon: BarChart2, path: `${ADMIN_PATH}/analytics`, activeClass: 'bg-indigo-500 text-white', accent: 'bg-indigo-500', iconActive: 'bg-indigo-600' },
   { key: 'broadcast', label: 'Broadcast', icon: Megaphone, path: `${ADMIN_PATH}/broadcast`, activeClass: 'bg-amber-500 text-white', accent: 'bg-amber-500', iconActive: 'bg-amber-600' },
   { key: 'reviews', label: 'Reviews', icon: Star, path: `${ADMIN_PATH}/reviews`, activeClass: 'bg-rose-500 text-white', accent: 'bg-rose-500', iconActive: 'bg-rose-600' },
-  { key: 'security', label: 'Security', icon: Shield, path: `${ADMIN_PATH}/security`, activeClass: 'bg-emerald-600 text-white', accent: 'bg-emerald-600', iconActive: 'bg-emerald-700' },
+  { key: 'security', label: 'Security', icon: Shield, path: `${ADMIN_PATH}/security`, activeClass: '-[#6bc84a] text-white', accent: '-[#6bc84a]', iconActive: '-[#4e9e2f]' },
 ];
 
 const AdminNavbar = ({ adminName, onLogout, currentPage }) => {

@@ -458,7 +458,7 @@ const AdminDashboard = () => {
 
             <button
               onClick={() => navigate(`${ADMIN_PATH}/patients`)}
-              className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-[#7ed957] to-[#68b548] rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-green-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
+              className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-[#7ed957] to-[#68b548] rounded-2xl sm:rounded-3xl text-white shadow-lg -[#7ed957]/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
                 <h3 className="text-xs sm:text-sm font-black uppercase tracking-tighter">Patients</h3>
@@ -540,7 +540,7 @@ const AdminDashboard = () => {
                           <p className="text-[9px] sm:text-xs font-black text-slate-600 dark:text-slate-400">
                             {new Date(doc.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                           </p>
-                          <span className={`text-[7px] sm:text-[9px] font-black uppercase tracking-widest px-1 sm:px-2 py-0.5 rounded-md ${doc.verificationStatus === 'approved' ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'
+                          <span className={`text-[7px] sm:text-[9px] font-black uppercase tracking-widest px-1 sm:px-2 py-0.5 rounded-md ${doc.verificationStatus === 'approved' ? '-[#ebf8dc] -[#4e9e2f]' : 'bg-amber-100 text-amber-600'
                             }`}>
                             {doc.verificationStatus}
                           </span>
@@ -697,7 +697,7 @@ const AdminDashboard = () => {
                               Details
                             </button>
                             <button
-                              className="bg-[#7ed957] hover:bg-[#7ed957]/90 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-green-500/10 transition-all hover:-translate-y-0.5 active:scale-95"
+                              className="bg-[#7ed957] hover:bg-[#7ed957]/90 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg -[#7ed957]/10 transition-all hover:-translate-y-0.5 active:scale-95"
                               onClick={() => handleVerify(doc._id)}
                             >
                               Verify

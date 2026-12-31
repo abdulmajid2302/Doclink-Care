@@ -551,7 +551,7 @@ const DoctorPatients = () => {
                                                         </span>
                                                         <div className="flex-1 text-left">
                                                             <div className="flex items-center gap-3 mb-2">
-                                                                <div className="px-3 py-1 bg-green-500/10 text-green-600 dark:text-green-400 rounded-lg text-[10px] font-black uppercase tracking-widest">
+                                                                <div className="px-3 py-1 -[#7ed957]/10 -[#4e9e2f] dark:-[#7ed957] rounded-lg text-[10px] font-black uppercase tracking-widest">
                                                                     {t.completed}
                                                                 </div>
                                                                 <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500">

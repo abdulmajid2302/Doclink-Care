@@ -383,7 +383,7 @@ const PatientShell = () => {
           isRTL ? 'flex-row-reverse text-right' : ''
         } ${
           active
-            ? 'bg-[#7ed957] text-[#123008] shadow-lg shadow-green-500/25'
+            ? 'bg-[#7ed957] text-[#123008] shadow-lg -[#7ed957]/25'
             : 'text-slate-500 hover:bg-[#e6f5ff] hover:text-[#1a8fd4]'
         }`}
       >

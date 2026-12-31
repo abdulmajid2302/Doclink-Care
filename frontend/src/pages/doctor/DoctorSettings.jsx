@@ -369,10 +369,10 @@ const DoctorSettings = () => {
 
                         <button
                             onClick={() => handleNavigate('clinics')}
-                            className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 rounded-xl hover:shadow-lg transition-all group"
+                            className="flex items-center justify-between p-4 bg-gradient-to-r -[#f4fced] -[#ebf8dc] dark:from-green-900/20 dark:to-green-800/20 rounded-xl hover:shadow-lg transition-all group"
                         >
                             <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center text-white">
+                                <div className="w-12 h-12 -[#7ed957] rounded-xl flex items-center justify-center text-white">
                                     <Building2 className="w-6 h-6" />
                                 </div>
                                 <div className="text-left">
@@ -380,7 +380,7 @@ const DoctorSettings = () => {
                                     <p className="text-sm text-gray-600 dark:text-gray-400">{t.addConfigure}</p>
                                 </div>
                             </div>
-                            <Arrow className="w-5 h-5 text-gray-400 group-hover:text-green-500 group-hover:translate-x-1 transition-all" />
+                            <Arrow className="w-5 h-5 text-gray-400 group-hover:-[#7ed957] group-hover:translate-x-1 transition-all" />
                         </button>
                     </div>
                 </div>

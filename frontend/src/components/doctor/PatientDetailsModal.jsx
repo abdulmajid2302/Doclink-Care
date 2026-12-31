@@ -110,7 +110,7 @@ const PatientDetailsModal = ({ isOpen, onClose, patient }) => {
                             )}
                         </div>
                         {/* Active Indicator Badge */}
-                        <div className="absolute -bottom-1 -right-1 z-20 w-8 h-8 bg-emerald-500 rounded-full border-4 border-white dark:border-slate-950 flex items-center justify-center">
+                        <div className="absolute -bottom-1 -right-1 z-20 w-8 h-8 -[#7ed957] rounded-full border-4 border-white dark:border-slate-950 flex items-center justify-center">
                             <ShieldCheck className="w-3.5 h-3.5 text-white" />
                         </div>
                     </div>
@@ -157,14 +157,14 @@ const PatientDetailsModal = ({ isOpen, onClose, patient }) => {
                         </div>
 
                         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 relative overflow-hidden group">
-                            <div className="absolute inset-0 bg-emerald-500/5 group-hover:bg-emerald-500/10 transition-colors" />
+                            <div className="absolute inset-0 -[#7ed957]/5 group-hover:-[#7ed957]/10 transition-colors" />
                             <div className={`flex items-center justify-between mb-2 relative z-10 ${isLocal ? 'flex-row-reverse' : ''}`}>
                                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t.status}</span>
-                                <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-500">
+                                <div className="p-1.5 rounded-lg -[#f4fced] dark:-[#4e9e2f]/20 -[#7ed957]">
                                     <Activity className="w-3.5 h-3.5" />
                                 </div>
                             </div>
-                            <p className={`text-sm font-black text-emerald-600 dark:text-emerald-400 leading-tight relative z-10 ${isLocal ? 'text-right' : ''}`}>{t.sessionClear}</p>
+                            <p className={`text-sm font-black -[#4e9e2f] dark:-[#7ed957] leading-tight relative z-10 ${isLocal ? 'text-right' : ''}`}>{t.sessionClear}</p>
                         </div>
                     </div>
 

@@ -23,8 +23,8 @@ const ConfirmActionModal = ({ isOpen, onClose, onConfirm, title, message, confir
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
             <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-slate-800 w-full max-w-sm p-6 animate-in zoom-in-95 fade-in duration-200">
-                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 ${confirmColor === 'green' ? 'bg-emerald-50' : 'bg-red-50'}`}>
-                    {Icon && <Icon className={`w-7 h-7 ${confirmColor === 'green' ? 'text-emerald-500' : 'text-red-500'}`} />}
+                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 ${confirmColor === 'green' ? '-[#f4fced]' : 'bg-red-50'}`}>
+                    {Icon && <Icon className={`w-7 h-7 ${confirmColor === 'green' ? '-[#7ed957]' : 'text-red-500'}`} />}
                 </div>
                 <h3 className="text-lg font-black text-slate-800 dark:text-white text-center tracking-tight">{title}</h3>
                 <p className="text-sm text-gray-500 dark:text-slate-400 text-center mt-2 leading-relaxed">{message}</p>
@@ -39,7 +39,7 @@ const ConfirmActionModal = ({ isOpen, onClose, onConfirm, title, message, confir
                         onClick={() => { onConfirm(); onClose(); }}
                         className={`flex-1 py-3 rounded-2xl text-white text-sm font-black uppercase tracking-widest transition-all shadow-lg ${
                             confirmColor === 'green'
-                                ? 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-200'
+                                ? '-[#7ed957] hover:-[#6bc84a] -[#7ed957]'
                                 : 'bg-red-500 hover:bg-red-600 shadow-red-200'
                         }`}
                     >
@@ -58,7 +58,7 @@ const CompletedSuccessModal = ({ isOpen, onClose, patientName }) => {
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
             <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-slate-800 w-full max-w-sm p-8 animate-in zoom-in-95 fade-in duration-200 text-center">
-                <div className="w-20 h-20 bg-gradient-to-br from-emerald-400 to-[#38b6ff] rounded-3xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-300/40">
+                <div className="w-20 h-20 bg-gradient-to-br -[#7ed957] to-[#38b6ff] rounded-3xl flex items-center justify-center mx-auto mb-5 shadow-lg -[#7ed957]/40">
                     <CheckCircle className="w-10 h-10 text-white" />
                 </div>
                 <h3 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Appointment Complete</h3>
@@ -66,13 +66,13 @@ const CompletedSuccessModal = ({ isOpen, onClose, patientName }) => {
                     <span className="font-bold text-slate-700 dark:text-slate-200">{patientName}</span>'s appointment has been
                     successfully marked as completed.
                 </p>
-                <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-950/30 rounded-full">
-                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                    <span className="text-xs font-black text-emerald-600 uppercase tracking-widest">Visit Recorded</span>
+                <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 -[#f4fced] dark:-[#4e9e2f]/30 rounded-full">
+                    <ShieldCheck className="w-4 h-4 -[#7ed957]" />
+                    <span className="text-xs font-black -[#4e9e2f] uppercase tracking-widest">Visit Recorded</span>
                 </div>
                 <button
                     onClick={onClose}
-                    className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-[#38b6ff] text-white font-black uppercase tracking-widest text-sm shadow-lg hover:opacity-90 transition-all"
+                    className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r -[#7ed957] to-[#38b6ff] text-white font-black uppercase tracking-widest text-sm shadow-lg hover:opacity-90 transition-all"
                 >
                     Done
                 </button>
@@ -526,11 +526,11 @@ const DoctorAppointments = () => {
                                         </td>
                                         <td className="px-6 py-4">
                                             <span className={`inline-flex items-center px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest
-                                                ${apt.status === 'confirmed' ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30' :
+                                                ${apt.status === 'confirmed' ? '-[#f4fced] dark:-[#4e9e2f]/20 -[#4e9e2f] dark:-[#7ed957] border -[#cce9b5] dark:-[#7ed957]/30' :
                                                     apt.status === 'pending' ? 'bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30' :
                                                         apt.status === 'completed' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30' :
                                                             'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-100 dark:border-slate-700'}`}>
-                                                <div className={`w-1.5 h-1.5 rounded-full mr-2 ${apt.status === 'confirmed' ? 'bg-emerald-500' :
+                                                <div className={`w-1.5 h-1.5 rounded-full mr-2 ${apt.status === 'confirmed' ? '-[#7ed957]' :
                                                     apt.status === 'pending' ? 'bg-amber-500' :
                                                         apt.status === 'completed' ? 'bg-blue-500' :
                                                             'bg-slate-400'}`}></div>
@@ -565,7 +565,7 @@ const DoctorAppointments = () => {
                                                     <>
                                                         <button
                                                             onClick={() => requestStatusUpdate(apt._id, 'confirmed')}
-                                                            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-sm active:scale-95 whitespace-nowrap"
+                                                            className="flex items-center gap-1.5 px-3 py-1.5 -[#7ed957] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:-[#6bc84a] transition-all shadow-sm active:scale-95 whitespace-nowrap"
                                                         >
                                                             <CheckCircle className="w-3.5 h-3.5" />
                                                             {t.actions.accept}

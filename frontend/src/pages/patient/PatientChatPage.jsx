@@ -225,7 +225,7 @@ const PatientChatPage = () => {
                                             <DoctorAvatar doctor={d} size="md" />
                                             <div className="flex-1 min-w-0">
                                                 <p className="text-sm font-black text-slate-900 dark:text-white truncate">{doctorName(d.name)}</p>
-                                                <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wide truncate">{d.specialization || d.specialty}</p>
+                                                <p className="text-[11px] font-bold -[#4e9e2f] uppercase tracking-wide truncate">{d.specialization || d.specialty}</p>
                                                 <p className="text-[10px] font-semibold text-slate-400 truncate flex items-center gap-1.5">
                                                     {d.city}
                                                     {Number(d.rating) > 0 && (

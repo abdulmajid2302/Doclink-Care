@@ -314,13 +314,13 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
 
       {/* Selected Result Display */}
       {selectedAddress && (
-        <div className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/20 dark:to-teal-950/20 border border-emerald-100 dark:border-emerald-900/30 rounded-[2rem] p-6 shadow-sm animate-in fade-in slide-in-from-top-2 duration-500">
+        <div className="bg-gradient-to-r -[#f4fced] to-teal-50 dark:from-emerald-950/20 dark:to-teal-950/20 border -[#cce9b5] dark:-[#7ed957]/30 rounded-[2rem] p-6 shadow-sm animate-in fade-in slide-in-from-top-2 duration-500">
           <div className="flex items-start gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-white dark:bg-emerald-900/40 flex items-center justify-center shadow-md">
-              <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+            <div className="h-12 w-12 rounded-2xl bg-white dark:-[#4e9e2f]/40 flex items-center justify-center shadow-md">
+              <CheckCircle2 className="h-6 w-6 -[#4e9e2f] dark:-[#7ed957]" />
             </div>
             <div className="flex-1">
-              <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-[0.2em] mb-1">Clinic Verified Location</p>
+              <p className="text-[10px] font-black -[#4e9e2f] dark:-[#7ed957] uppercase tracking-[0.2em] mb-1">Clinic Verified Location</p>
               <p className="text-sm font-black text-slate-800 dark:text-slate-100 leading-snug">{selectedAddress}</p>
               {markerPosition && (
                 <div className="mt-3 flex items-center gap-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">

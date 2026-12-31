@@ -259,7 +259,7 @@ const AdminPatients = () => {
           {/* Message Display */}
           {message.text && (
             <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${message.type === 'success'
-              ? 'bg-green-50 text-green-800 border border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-900/30'
+              ? '-[#f4fced] -[#2c5e19] border -[#b8e392] dark:-[#4e9e2f]/20 dark:-[#7ed957] dark:-[#7ed957]/30'
               : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
               }`}>
               {message.type === 'success' ? (
@@ -356,7 +356,7 @@ const AdminPatients = () => {
                                   <span className="text-[9px] font-black px-2 py-0.5 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-full uppercase tracking-wider">Suspended</span>
                                 )}
                               </div>
-                              {patient.profileImage && <div className="text-[10px] text-green-600 dark:text-green-400 font-bold">Has photo</div>}
+                              {patient.profileImage && <div className="text-[10px] -[#4e9e2f] dark:-[#7ed957] font-bold">Has photo</div>}
                             </div>
                           </div>
                         </td>
@@ -648,7 +648,7 @@ const AdminPatients = () => {
                     </button>
                     <button
                       type="submit"
-                      className="bg-[#7ed957] text-white px-8 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc24a] hover:shadow-lg hover:shadow-green-500/20 active:scale-95 transition-all flex items-center gap-2"
+                      className="bg-[#7ed957] text-white px-8 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc24a] hover:shadow-lg hover:-[#7ed957]/20 active:scale-95 transition-all flex items-center gap-2"
                     >
                       <Save className="h-4 w-4" />
                       Save Changes

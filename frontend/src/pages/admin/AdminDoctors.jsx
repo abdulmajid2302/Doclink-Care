@@ -393,7 +393,7 @@ const AdminDoctors = () => {
           {/* Message Display */}
           {message.text && (
             <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${message.type === 'success'
-              ? 'bg-green-50 text-green-800 border border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-900/30'
+              ? '-[#f4fced] -[#2c5e19] border -[#b8e392] dark:-[#4e9e2f]/20 dark:-[#7ed957] dark:-[#7ed957]/30'
               : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
               }`}>
               {message.type === 'success' ? (
@@ -497,7 +497,7 @@ const AdminDoctors = () => {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${doctor.verificationStatus === 'approved'
-                            ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
+                            ? '-[#ebf8dc] -[#2c5e19] dark:-[#4e9e2f]/20 dark:-[#7ed957]'
                             : doctor.verificationStatus === 'pending'
                               ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'
                               : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
@@ -600,7 +600,7 @@ const AdminDoctors = () => {
                     <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-xl border border-gray-100 dark:border-slate-800">
                       <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 block">Account Status</label>
                       <span className={`inline-flex px-3 py-1 text-sm font-bold rounded-full ${selectedDoctor.verificationStatus === 'approved'
-                        ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                        ? '-[#ebf8dc] -[#2c5e19] dark:-[#4e9e2f]/30 dark:-[#7ed957]'
                         : selectedDoctor.verificationStatus === 'pending'
                           ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
                           : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
@@ -648,7 +648,7 @@ const AdminDoctors = () => {
                           <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded-md dark:bg-blue-900/20 dark:text-blue-300">
                             Total: {selectedDoctor.clinics.length}
                           </span>
-                          <span className="px-2 py-1 bg-green-50 text-green-700 rounded-md dark:bg-green-900/20 dark:text-green-300">
+                          <span className="px-2 py-1 -[#f4fced] -[#2c5e19] rounded-md dark:-[#4e9e2f]/20 dark:-[#7ed957]">
                             Active: {selectedDoctor.clinics.filter(c => !c.isDeleted).length}
                           </span>
                           <span className="px-2 py-1 bg-red-50 text-red-700 rounded-md dark:bg-red-900/20 dark:text-red-300">
@@ -680,14 +680,14 @@ const AdminDoctors = () => {
                                       </span>
                                     )}
                                     {!isDeleted && (
-                                      <span className="px-2 py-0.5 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 text-[10px] uppercase font-black tracking-wider rounded-md">
+                                      <span className="px-2 py-0.5 -[#ebf8dc] -[#2c5e19] dark:-[#4e9e2f]/30 dark:-[#7ed957] text-[10px] uppercase font-black tracking-wider rounded-md">
                                         Active
                                       </span>
                                     )}
                                   </h4>
                                 </div>
                                 <div className="text-right">
-                                  <span className={`text-sm font-bold ${isDeleted ? 'text-gray-500' : 'text-green-600 dark:text-green-400'}`}>
+                                  <span className={`text-sm font-bold ${isDeleted ? 'text-gray-500' : '-[#4e9e2f] dark:-[#7ed957]'}`}>
                                     PKR {clinic.consultationFee}
                                   </span>
                                   <span className="block text-[10px] text-gray-400 uppercase font-medium">Fee</span>

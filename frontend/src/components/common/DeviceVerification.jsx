@@ -125,7 +125,7 @@ export const DeviceVerificationHost = () => {
                     className="mt-6 w-full text-center text-3xl font-black tracking-[0.6em] py-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-[#38b6ff]"
                 />
                 {error && <p className="mt-3 text-sm font-bold text-red-500">{error}</p>}
-                {info && !error && <p className="mt-3 text-sm font-bold text-emerald-600">{info}</p>}
+                {info && !error && <p className="mt-3 text-sm font-bold -[#4e9e2f]">{info}</p>}
                 <button type="submit" disabled={busy || code.length !== 6} className="mt-6 w-full py-4 rounded-2xl bg-slate-900 dark:bg-[#38b6ff] text-white font-black uppercase tracking-widest text-sm disabled:opacity-50 inline-flex items-center justify-center gap-2">
                     {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldCheck className="w-5 h-5" />}
                     Verify & sign in

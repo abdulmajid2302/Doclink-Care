@@ -26,7 +26,7 @@ const MAX_ASSISTANTS_PER_DOCTOR = 2;
 const STATUS_CONFIG = {
     pending:   { bg: 'bg-amber-50 dark:bg-amber-950/30', text: 'text-amber-600', dot: 'bg-amber-400', badge: 'bg-amber-100 text-amber-600' },
     confirmed: { bg: 'bg-blue-50 dark:bg-blue-950/20',   text: 'text-blue-600',  dot: 'bg-blue-400',  badge: 'bg-blue-100 text-blue-600'  },
-    completed: { bg: 'bg-green-50 dark:bg-green-950/20', text: 'text-green-600', dot: 'bg-green-400', badge: 'bg-green-100 text-green-600' },
+    completed: { bg: '-[#f4fced] dark:-[#4e9e2f]/20', text: '-[#4e9e2f]', dot: '-[#7ed957]', badge: '-[#ebf8dc] -[#4e9e2f]' },
     cancelled: { bg: 'bg-red-50 dark:bg-red-950/20',     text: 'text-red-500',   dot: 'bg-red-400',   badge: 'bg-red-100 text-red-500'    },
 };
 
@@ -439,10 +439,10 @@ const DoctorClinicDesk = () => {
 
                             {/* Credentials Card */}
                             {newCredentials && (
-                                <div className="mt-5 p-5 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900/40 rounded-2xl">
+                                <div className="mt-5 p-5 -[#f4fced] dark:-[#4e9e2f]/20 border -[#b8e392] dark:-[#7ed957]/40 rounded-2xl">
                                     <div className="flex items-center gap-2 mb-3">
-                                        <CheckCircle className="w-5 h-5 text-green-500" />
-                                        <p className="font-black text-green-700 dark:text-green-400 text-sm">{t('Assistant Created — Share These Credentials')}</p>
+                                        <CheckCircle className="w-5 h-5 -[#7ed957]" />
+                                        <p className="font-black -[#2c5e19] dark:-[#7ed957] text-sm">{t('Assistant Created — Share These Credentials')}</p>
                                     </div>
                                     <div className="space-y-2">
                                         {[
@@ -451,7 +451,7 @@ const DoctorClinicDesk = () => {
                                             { label: 'Password', value: newCredentials.password, copyable: true, mono: true },
                                             { label: 'Login URL', value: `${window.location.origin}/assistant/login`, copyable: true, blue: true },
                                         ].map(({ label, value, copyable, mono, blue }) => (
-                                            <div key={label} className="flex items-center justify-between bg-white dark:bg-slate-800 rounded-xl px-4 py-2.5 border border-green-100 dark:border-slate-700">
+                                            <div key={label} className="flex items-center justify-between bg-white dark:bg-slate-800 rounded-xl px-4 py-2.5 border -[#cce9b5] dark:border-slate-700">
                                                 <div>
                                                     <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">{label}</p>
                                                     <p className={`font-bold text-sm mt-0.5 ${mono ? 'font-mono' : ''} ${blue ? 'text-[#38b6ff]' : 'text-gray-800 dark:text-white'}`}>{value}</p>
@@ -469,7 +469,7 @@ const DoctorClinicDesk = () => {
                                     </div>
                                     <button
                                         onClick={copyAll}
-                                        className="mt-3 w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white font-black py-3 rounded-xl text-xs uppercase tracking-widest transition-all"
+                                        className="mt-3 w-full flex items-center justify-center gap-2 -[#7ed957] hover:-[#6bc84a] text-white font-black py-3 rounded-xl text-xs uppercase tracking-widest transition-all"
                                     >
                                         <ClipboardCopy className="w-4 h-4" /> {t('Copy All to Share')}
                                     </button>
@@ -517,7 +517,7 @@ const DoctorClinicDesk = () => {
                                         <div className="min-w-0 flex-1">
                                             <p className="font-black text-slate-800 dark:text-white truncate">{a.name}</p>
                                             <p className="text-xs text-gray-400 truncate">{a.email}</p>
-                                            <span className={`inline-block mt-1 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${a.isActive ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-500'}`}>
+                                            <span className={`inline-block mt-1 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${a.isActive ? '-[#ebf8dc] -[#4e9e2f]' : 'bg-red-100 text-red-500'}`}>
                                                 {a.isActive ? '● Active' : '○ Inactive'}
                                             </span>
                                         </div>
@@ -528,7 +528,7 @@ const DoctorClinicDesk = () => {
                                                 title={a.isActive ? 'Deactivate' : 'Activate'}
                                             >
                                                 {a.isActive
-                                                    ? <ToggleRight className="w-5 h-5 text-green-500" />
+                                                    ? <ToggleRight className="w-5 h-5 -[#7ed957]" />
                                                     : <ToggleLeft className="w-5 h-5 text-gray-400" />
                                                 }
                                             </button>

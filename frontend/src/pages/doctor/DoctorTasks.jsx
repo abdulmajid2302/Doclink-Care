@@ -339,7 +339,7 @@ const DoctorTasks = () => {
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] disabled:opacity-60 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-green-500/25 active:scale-95 transition-all"
+                                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] disabled:opacity-60 text-white text-[10px] font-black uppercase tracking-widest shadow-lg -[#7ed957]/25 active:scale-95 transition-all"
                             >
                                 {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                                 {t('Create task')}
@@ -408,7 +408,7 @@ const DoctorTasks = () => {
                         <button
                             type="button"
                             onClick={() => setShowForm(true)}
-                            className="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#7ed957] text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-green-500/25 active:scale-95 transition-all"
+                            className="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#7ed957] text-white text-[10px] font-black uppercase tracking-widest shadow-lg -[#7ed957]/25 active:scale-95 transition-all"
                         >
                             <Plus className="w-4 h-4" /> {t('New task')}
                         </button>

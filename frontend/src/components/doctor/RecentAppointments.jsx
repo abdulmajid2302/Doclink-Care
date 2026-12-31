@@ -342,12 +342,12 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                         </div>
                                     </td>
                                     <td className="px-6 py-5 whitespace-nowrap">
-                                        <span className={`inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${apt.status === 'confirmed' ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/20' :
+                                        <span className={`inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${apt.status === 'confirmed' ? '-[#f4fced] dark:-[#4e9e2f]/20 -[#4e9e2f] dark:-[#7ed957] border -[#cce9b5] dark:-[#7ed957]/20' :
                                             apt.status === 'pending' ? 'bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/20' :
                                                 apt.status === 'completed' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/20' :
                                                     'bg-slate-50 dark:bg-slate-800 text-slate-400 border border-slate-100 dark:border-slate-700'
                                             }`}>
-                                            <div className={`w-1.5 h-1.5 rounded-full mr-2 ${apt.status === 'confirmed' ? 'bg-emerald-500' : apt.status === 'pending' ? 'bg-amber-500' : apt.status === 'completed' ? 'bg-blue-500' : 'bg-slate-400'}`}></div>
+                                            <div className={`w-1.5 h-1.5 rounded-full mr-2 ${apt.status === 'confirmed' ? '-[#7ed957]' : apt.status === 'pending' ? 'bg-amber-500' : apt.status === 'completed' ? 'bg-blue-500' : 'bg-slate-400'}`}></div>
                                             {t[apt.status] || apt.status}
                                         </span>
                                     </td>
@@ -364,7 +364,7 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                 <button
                                                     onClick={() => handleAction(apt._id, 'confirmed')}
                                                     disabled={isLoading}
-                                                    className="px-3 py-1.5 bg-emerald-500 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-sm active:scale-95 disabled:opacity-50"
+                                                    className="px-3 py-1.5 -[#7ed957] text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:-[#6bc84a] transition-all shadow-sm active:scale-95 disabled:opacity-50"
                                                 >
                                                     {t.accept}
                                                 </button>
@@ -468,7 +468,7 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                                 onViewPrescription && onViewPrescription(apt);
                                                                 setOpenMenuId(null);
                                                             }}
-                                                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-emerald-500 hover:bg-emerald-50 transition-all uppercase tracking-widest ${isLocal ? 'flex-row-reverse' : ''}`}
+                                                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black -[#7ed957] hover:-[#f4fced] transition-all uppercase tracking-widest ${isLocal ? 'flex-row-reverse' : ''}`}
                                                         >
                                                             <Download className="w-4 h-4" />
                                                             <span>{t.downloadReport}</span>

@@ -634,7 +634,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                         <button
                                             onClick={handleVerifyOTP}
                                             disabled={verifying || otp.length !== 6}
-                                            className="w-full py-5 bg-[#7ed957] text-white rounded-2xl font-black uppercase tracking-widest hover:bg-[#6bc24a] transition-all shadow-xl shadow-green-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
+                                            className="w-full py-5 bg-[#7ed957] text-white rounded-2xl font-black uppercase tracking-widest hover:bg-[#6bc24a] transition-all shadow-xl -[#7ed957]/20 disabled:opacity-50 flex items-center justify-center gap-2"
                                         >
                                             {verifying ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
                                             {verifying ? t.verifying : t.verifyAndSave}

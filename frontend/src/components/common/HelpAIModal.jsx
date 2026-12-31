@@ -141,7 +141,7 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                         <div className={isRTL ? 'text-right' : 'text-left'}>
                             <h3 className="text-sm font-black uppercase tracking-wider">{t.supportTitle}</h3>
                             <div className={`flex items-center gap-1.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
+                                <div className="w-1.5 h-1.5 -[#7ed957] rounded-full animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
                                 <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{t.activeAssistant}</span>
                             </div>
                         </div>

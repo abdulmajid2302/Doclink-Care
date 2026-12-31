@@ -210,17 +210,17 @@ const PrivacyPolicy = () => {
 
             {/* Premium Page Header */}
             <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 pt-10 pb-10 px-6 md:px-12 xl:px-24 relative overflow-hidden">
-                <div className="absolute top-0 right-0 -mt-20 -mr-20 w-80 h-80 bg-green-50 dark:bg-green-900/10 rounded-full blur-3xl opacity-50"></div>
+                <div className="absolute top-0 right-0 -mt-20 -mr-20 w-80 h-80 -[#f4fced] dark:-[#4e9e2f]/10 rounded-full blur-3xl opacity-50"></div>
                 <div className="w-full relative z-10">
                     <button
                         onClick={() => navigate(-1)}
-                        className="flex items-center text-sm font-medium text-slate-500 hover:text-green-600 dark:hover:text-green-400 mb-8 transition-colors group"
+                        className="flex items-center text-sm font-medium text-slate-500 hover:-[#4e9e2f] dark:hover:-[#7ed957] mb-8 transition-colors group"
                     >
                         <ArrowLeft size={16} className={`${isRTL ? 'ml-0 mr-2 rotate-180 group-hover:translate-x-1' : 'mr-2 group-hover:-translate-x-1'} transition-transform`} />
                         {t.back}
                     </button>
                     <div className="flex items-center gap-4 mb-4">
-                        <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-green-600 dark:text-green-400">
+                        <div className="w-12 h-12 -[#ebf8dc] dark:-[#4e9e2f]/30 rounded-xl flex items-center justify-center -[#4e9e2f] dark:-[#7ed957]">
                             <Shield size={24} />
                         </div>
                         <h1 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white tracking-tight">
@@ -250,7 +250,7 @@ const PrivacyPolicy = () => {
                                     key={item.id}
                                     onClick={() => scrollTo(item.id)}
                                     className={`${isRTL ? 'text-right border-r-2 border-l-0' : 'text-left border-l-2 border-r-0'} px-4 py-2.5 rounded-lg text-sm transition-all font-medium ${activeSection === item.id
-                                        ? 'border-green-600 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
+                                        ? '-[#7ed957] -[#f4fced] dark:-[#4e9e2f]/20 -[#2c5e19] dark:-[#7ed957]'
                                         : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/50'
                                         }`}
                                 >

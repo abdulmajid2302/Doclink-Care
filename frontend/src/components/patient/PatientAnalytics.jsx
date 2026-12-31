@@ -86,12 +86,12 @@ const PatientAnalytics = () => {
 
                 {/* Activity Progress */}
                 <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-blue-500/5 border border-gray-100 group overflow-hidden relative">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-50/50 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                    <div className="absolute top-0 right-0 w-32 h-32 -[#f4fced]/50 rounded-full blur-3xl -mr-16 -mt-16"></div>
                     <div className="relative z-10">
                         <div className="flex items-center justify-between mb-8">
                             <div>
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-emerald-50 text-emerald-500 rounded-xl">
+                                    <div className="p-2 -[#f4fced] -[#7ed957] rounded-xl">
                                         <Zap className="w-5 h-5" />
                                     </div>
                                     <h3 className="text-xl font-black text-gray-900 tracking-tight">Step Count</h3>
@@ -106,7 +106,7 @@ const PatientAnalytics = () => {
                                     <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 800 }} dy={10} />
                                     <YAxis hide />
                                     <Tooltip content={<CustomTooltip />} />
-                                    <Bar dataKey="steps" fill="#10b981" radius={[8, 8, 0, 0]} barSize={32} />
+                                    <Bar dataKey="steps" fill="#7ed957" radius={[8, 8, 0, 0]} barSize={32} />
                                 </BarChart>
                             </ResponsiveContainer>
                         </div>

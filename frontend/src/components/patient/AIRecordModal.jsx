@@ -235,7 +235,7 @@ const DoctorCard = ({ doctor, reason, t, isRTL, onBookDoctor }) => {
                         <div className={`flex items-center gap-2 mt-1 flex-wrap ${isRTL ? 'flex-row-reverse' : ''}`}>
                             {city && <span className="text-[9px] text-slate-400 font-bold flex items-center gap-0.5"><MapPin className="w-2.5 h-2.5" />{city}</span>}
                             {exp && <span className="text-[9px] text-slate-400 font-bold">{exp}</span>}
-                            {fee && fee !== 'N/A' && <span className="text-[9px] font-black text-emerald-600">PKR {fee}</span>}
+                            {fee && fee !== 'N/A' && <span className="text-[9px] font-black -[#4e9e2f]">PKR {fee}</span>}
                         </div>
                     </div>
                 </div>
@@ -1119,11 +1119,11 @@ const AIRecordModal = ({
                                 {t?.aiAssistant || 'AI Health Assistant'}
                             </h2>
                             <div className={`flex items-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                <span className="w-1.5 h-1.5 rounded-full -[#7ed957] animate-pulse" />
                                 {locationStatus === 'detecting' || isLocating ? (
                                     <p className="text-[9px] sm:text-[10px] font-bold text-amber-500 uppercase tracking-widest flex items-center gap-1"><Loader2 className="w-2.5 h-2.5 animate-spin" /> {t?.detecting || 'Detecting...'}</p>
                                 ) : (
-                                    <button onClick={() => setShowLocationModal(true)} className="text-[9px] sm:text-[10px] font-bold text-emerald-500 uppercase tracking-widest hover:text-[#38b6ff] transition-colors">{userCity || t?.setLocation || 'Set Location'}</button>
+                                    <button onClick={() => setShowLocationModal(true)} className="text-[9px] sm:text-[10px] font-bold -[#7ed957] uppercase tracking-widest hover:text-[#38b6ff] transition-colors">{userCity || t?.setLocation || 'Set Location'}</button>
                                 )}
                             </div>
                         </div>

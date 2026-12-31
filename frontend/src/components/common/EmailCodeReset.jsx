@@ -188,7 +188,7 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
                     </div>
                     <ul className="space-y-1">
                         {rules.map(([ok, label]) => (
-                            <li key={label} className={`flex items-center gap-2 text-sm ${ok ? 'text-emerald-600' : 'text-slate-500'}`}>
+                            <li key={label} className={`flex items-center gap-2 text-sm ${ok ? '-[#4e9e2f]' : 'text-slate-500'}`}>
                                 {ok ? <CheckCircle2 className="w-4 h-4" /> : <Circle className="w-4 h-4" />} {label}
                             </li>
                         ))}

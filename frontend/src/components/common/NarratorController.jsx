@@ -100,7 +100,7 @@ const ActionTile = ({ icon: Icon, label, onClick, active = false, primary = fals
         className={`relative min-h-[76px] rounded-2xl px-2 py-2.5 flex flex-col items-center justify-center gap-1.5 text-center text-[13.5px] font-black leading-tight transition-colors active:scale-[0.98] ${primary
             ? 'bg-sky-600 text-white hover:bg-sky-700'
             : active
-                ? 'bg-emerald-600 text-white'
+                ? '-[#6bc84a] text-white'
                 : 'bg-slate-50 text-slate-800 border border-slate-200 hover:border-sky-400 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700'}`}
         {...rest}
     >
@@ -567,7 +567,7 @@ const NarratorController = () => {
                 aria-expanded={open}
                 aria-label={t('Voice Guide: listen and reading help')}
                 className={`pointer-events-auto min-h-[44px] ps-1.5 pe-3 rounded-full shadow-lg flex items-center gap-2 border transition-colors active:scale-95 ${anyOn
-                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                    ? '-[#6bc84a] -[#7ed957] text-white'
                     : 'bg-white border-slate-200 text-slate-800 hover:border-sky-400 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100'}`}
             >
                 <span className={`w-8 h-8 rounded-full flex items-center justify-center ${anyOn ? 'bg-white/20' : 'bg-sky-50 text-sky-700 dark:bg-slate-800 dark:text-sky-300'}`}>

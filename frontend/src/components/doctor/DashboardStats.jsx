@@ -50,7 +50,7 @@ const StatCard = ({ icon: Icon, label, value, trend, trendUp, color, onClick, cl
         >
             <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
             {/* Decorative gradient background on hover */}
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-transparent to-green-50/50 dark:from-blue-900/10 dark:to-green-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-transparent -[#f4fced]/50 dark:from-blue-900/10 dark:to-green-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
             <div className="relative z-10">
                 <div className="flex items-start justify-between mb-4">
@@ -79,8 +79,8 @@ const StatCard = ({ icon: Icon, label, value, trend, trendUp, color, onClick, cl
 
                     {trend && (
                         <div className="flex items-center gap-1.5 pt-2">
-                            <TrendingUp className={`w-3.5 h-3.5 ${trendUp ? 'text-green-600' : 'text-red-600'}`} strokeWidth={2.5} />
-                            <span className={`text-xs font-bold ${trendUp ? 'text-green-600' : 'text-red-600'}`}>
+                            <TrendingUp className={`w-3.5 h-3.5 ${trendUp ? '-[#4e9e2f]' : 'text-red-600'}`} strokeWidth={2.5} />
+                            <span className={`text-xs font-bold ${trendUp ? '-[#4e9e2f]' : 'text-red-600'}`}>
                                 {trend}
                             </span>
                         </div>
@@ -128,7 +128,7 @@ const DashboardStats = ({ stats, language: propLanguage, isLocal: propIsLocal })
                 icon={CheckCircle}
                 label={t.confirmedToday}
                 value={stats.confirmedAppointments || 0}
-                color="#10b981"
+                color="#7ed957"
                 clickable={true}
                 onClick={() => handleCardClick('confirmed')}
                 subtitle={t.scheduledToday}
@@ -137,7 +137,7 @@ const DashboardStats = ({ stats, language: propLanguage, isLocal: propIsLocal })
                 icon={CurrencyIcon}
                 label={t.totalRevenue}
                 value={`${language === 'en' ? 'PKR' : (language === 'ur' ? 'روپے' : 'روپيا')} ${(stats.totalEarnings || 0).toLocaleString()}`}
-                color="#10b981"
+                color="#7ed957"
                 subtitle={t.fromCompleted}
             />
         </div>

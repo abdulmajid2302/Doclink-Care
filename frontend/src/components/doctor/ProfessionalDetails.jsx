@@ -244,7 +244,7 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, 
               className={`pl-10 pr-10 w-full px-4 py-3 sm:py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 ${allErrors.pmdcNumber || allErrors.verification
                 ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
                 : pmdcValidationStatus === 'valid'
-                  ? 'border-green-400 focus:ring-green-500/10 focus:border-green-400'
+                  ? '-[#7ed957] focus:-[#7ed957]/10 focus:-[#7ed957]'
                   : 'border-gray-100 dark:border-slate-700 focus:ring-[#38b6ff]/5 dark:focus:ring-[#38b6ff]/10 focus:border-[#38b6ff]'
                 }`}
               placeholder={t.pmdcPlaceholder}
@@ -255,7 +255,7 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, 
                 <Loader2 className="w-5 h-5 text-blue-500 animate-spin" />
               )}
               {pmdcValidationStatus === 'valid' && !allErrors.pmdcNumber && (
-                <CheckCircle className="w-5 h-5 text-green-500" />
+                <CheckCircle className="w-5 h-5 -[#7ed957]" />
               )}
             </div>
           </div>
@@ -387,7 +387,7 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, 
           )}
 
           {licenseFile && (
-            <div className="mt-3 flex items-center justify-between bg-green-50 dark:bg-green-900/20 p-3 rounded-lg border border-green-100 dark:border-green-800/30">
+            <div className="mt-3 flex items-center justify-between -[#f4fced] dark:-[#4e9e2f]/20 p-3 rounded-lg border -[#cce9b5] dark:-[#7ed957]/30">
               <div className="flex items-center">
                 <FileText className="w-5 h-5 text-[#7ed957] mr-2" />
                 <span className="text-sm text-gray-700 dark:text-slate-300">{licenseFile.name}</span>

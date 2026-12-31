@@ -179,7 +179,7 @@ const FILTERS = {
 };
 
 const ROW_STATUS = {
-    confirmed: ['Confirmed', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'],
+    confirmed: ['Confirmed', '-[#f4fced] -[#2c5e19] dark:-[#7ed957]/15 dark:-[#7ed957]'],
     completed: ['Completed', 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'],
     cancelled: ['Cancelled', 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300'],
     pending: ['Requested', 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'],
@@ -287,7 +287,7 @@ const MyAppointments = ({ appointments: allAppointments, loading, onSwitchToDoct
                                                 <Trash2 className="w-3.5 h-3.5" />
                                             </button>
                                         )}
-                                        <div className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest shadow-sm ring-1 ring-inset ${app.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 ring-emerald-200' :
+                                        <div className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest shadow-sm ring-1 ring-inset ${app.status === 'confirmed' ? '-[#f4fced] -[#4e9e2f] -[#b8e392]' :
                                             app.status === 'completed' ? 'bg-blue-50 text-blue-600 ring-blue-200' :
                                                 app.status === 'cancelled' ? 'bg-red-50 text-red-600 ring-red-200' : 'bg-yellow-50 text-yellow-600 ring-yellow-200'
                                             }`}>
@@ -390,7 +390,7 @@ const MyAppointments = ({ appointments: allAppointments, loading, onSwitchToDoct
                                     {/* â”€â”€â”€ COMPLETED: Appointment done, full records â”€â”€â”€ */}
                                     {app.status === 'completed' && (
                                         <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 p-2.5 rounded-lg border border-emerald-100 dark:border-emerald-900/30">
+                                            <div className="flex items-center gap-2 -[#7ed957] -[#f4fced] dark:-[#4e9e2f]/20 p-2.5 rounded-lg border -[#cce9b5] dark:-[#7ed957]/30">
                                                 <CheckCircle className="w-3.5 h-3.5 shrink-0" />
                                                 <span className="text-[9px] font-black uppercase tracking-widest leading-snug">
                                                     {app.prescription ? t.medicalReportReady : t.sessionCompleted}

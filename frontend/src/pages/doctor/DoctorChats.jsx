@@ -539,19 +539,19 @@ const DoctorChats = () => {
 )}
 
                                                     {msg.kind === 'medical' && msg.medicalReply && (
-                                                        <div className={`mt-2 max-w-full w-72 md:w-80 rounded-2xl ${mine ? 'bg-white/10' : 'bg-emerald-50/70 dark:bg-emerald-900/20'} border ${mine ? 'border-white/20' : 'border-emerald-200/50 dark:border-emerald-800/50'} p-3 space-y-2`}>
-                                                            <p className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider ${mine ? 'text-white/80' : 'text-emerald-700 dark:text-emerald-400'}`}>
+                                                        <div className={`mt-2 max-w-full w-72 md:w-80 rounded-2xl ${mine ? 'bg-white/10' : '-[#f4fced]/70 dark:-[#4e9e2f]/20'} border ${mine ? 'border-white/20' : '-[#b8e392]/50 dark:-[#7ed957]/50'} p-3 space-y-2`}>
+                                                            <p className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider ${mine ? 'text-white/80' : '-[#2c5e19] dark:-[#7ed957]'}`}>
                                                                 <FileText className="w-3.5 h-3.5" /> {t('Medical Reply Sent')}
                                                             </p>
                                                             {msg.medicalReply.diagnosis && (
                                                                 <div>
-                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : 'text-emerald-600 dark:text-emerald-400'}`}>{t('Diagnosis')}</p>
+                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : '-[#4e9e2f] dark:-[#7ed957]'}`}>{t('Diagnosis')}</p>
                                                                     <p className="text-[13px] font-medium whitespace-pre-wrap">{msg.medicalReply.diagnosis}</p>
                                                                 </div>
                                                             )}
                                                             {msg.medicalReply.medications?.length > 0 && (
                                                                 <div>
-                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : 'text-emerald-600 dark:text-emerald-400'}`}>{t('Prescription')}</p>
+                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : '-[#4e9e2f] dark:-[#7ed957]'}`}>{t('Prescription')}</p>
                                                                     <ul className="divide-y divide-white/10 dark:divide-emerald-800/50">
                                                                         {msg.medicalReply.medications.map((m, i) => (
                                                                             <li key={i} className="py-1.5 text-[13px]">
@@ -566,7 +566,7 @@ const DoctorChats = () => {
                                                             )}
                                                             {msg.medicalReply.advice && (
                                                                 <div>
-                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : 'text-emerald-600 dark:text-emerald-400'}`}>{t('Advice')}</p>
+                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : '-[#4e9e2f] dark:-[#7ed957]'}`}>{t('Advice')}</p>
                                                                     <p className="text-[13px] font-medium whitespace-pre-wrap">{msg.medicalReply.advice}</p>
                                                                 </div>
                                                             )}
@@ -609,9 +609,9 @@ const DoctorChats = () => {
                                         onChange={onFileSelected}
                                     />
                                     {showMedicalForm && (
-                                        <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50/60 dark:bg-emerald-950/30 p-3 space-y-3">
+                                        <div className="rounded-2xl border -[#b8e392] dark:-[#7ed957]/50 -[#f4fced]/60 dark:-[#4e9e2f]/30 p-3 space-y-3">
                                             <div className="flex items-center justify-between">
-                                                <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                                                <p className="text-[11px] font-black uppercase tracking-wider -[#2c5e19] dark:-[#7ed957] flex items-center gap-1.5">
                                                     <FileText className="w-4 h-4" /> {t('Medical Reply / Prescription')}
                                                 </p>
                                                 <button type="button" onClick={() => setShowMedicalForm(false)} className="p-1 text-gray-400 hover:text-gray-600">
@@ -624,14 +624,14 @@ const DoctorChats = () => {
                                                     rows={2}
                                                     value={medicalForm.diagnosis}
                                                     onChange={(e) => setMedicalForm((p) => ({ ...p, diagnosis: e.target.value }))}
-                                                    className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
+                                                    className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:-[#7ed957]/40"
                                                     placeholder={t('e.g. Acute viral pharyngitis')}
                                                 />
                                             </div>
                                             <div>
                                                 <div className="flex items-center justify-between">
                                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-1"><Pill className="w-3 h-3" /> {t('Medications')}</label>
-                                                    <button type="button" onClick={addMedication} className="text-emerald-600 hover:text-emerald-700 text-[11px] font-black flex items-center gap-1">
+                                                    <button type="button" onClick={addMedication} className="-[#4e9e2f] hover:-[#2c5e19] text-[11px] font-black flex items-center gap-1">
                                                         <Plus className="w-3.5 h-3.5" /> {t('Add')}
                                                     </button>
                                                 </div>
@@ -639,19 +639,19 @@ const DoctorChats = () => {
                                                     <p className="text-[11px] text-gray-400 mt-1">{t('No medications added.')}</p>
                                                 )}
                                                 {medicalForm.medications.map((m, idx) => (
-                                                    <div key={idx} className="mt-2 rounded-xl border border-emerald-200/60 dark:border-emerald-800/40 p-2 space-y-2">
+                                                    <div key={idx} className="mt-2 rounded-xl border -[#b8e392]/60 dark:-[#7ed957]/40 p-2 space-y-2">
                                                         <input
                                                             value={m.name}
                                                             onChange={(e) => patchMedication(idx, 'name', e.target.value)}
                                                             placeholder={t('Medicine name*')}
-                                                            className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
+                                                            className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:-[#7ed957]/40"
                                                         />
                                                         <div className="grid grid-cols-3 gap-2">
-                                                            <input value={m.dosage} onChange={(e) => patchMedication(idx, 'dosage', e.target.value)} placeholder={t('Dosage')} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
-                                                            <input value={m.timing} onChange={(e) => patchMedication(idx, 'timing', e.target.value)} placeholder={t('Timing')} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
-                                                            <input value={m.duration} onChange={(e) => patchMedication(idx, 'duration', e.target.value)} placeholder={t('Duration')} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
+                                                            <input value={m.dosage} onChange={(e) => patchMedication(idx, 'dosage', e.target.value)} placeholder={t('Dosage')} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:-[#7ed957]/40" />
+                                                            <input value={m.timing} onChange={(e) => patchMedication(idx, 'timing', e.target.value)} placeholder={t('Timing')} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:-[#7ed957]/40" />
+                                                            <input value={m.duration} onChange={(e) => patchMedication(idx, 'duration', e.target.value)} placeholder={t('Duration')} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:-[#7ed957]/40" />
                                                         </div>
-                                                        <input value={m.notes} onChange={(e) => patchMedication(idx, 'notes', e.target.value)} placeholder={t('Notes (optional)')} className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
+                                                        <input value={m.notes} onChange={(e) => patchMedication(idx, 'notes', e.target.value)} placeholder={t('Notes (optional)')} className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:-[#7ed957]/40" />
                                                         <button type="button" onClick={() => removeMedication(idx)} className="flex items-center gap-1 text-[11px] text-red-500 font-bold">
                                                             <Trash2 className="w-3 h-3" /> {t('Remove')}
                                                         </button>
@@ -661,11 +661,11 @@ const DoctorChats = () => {
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                                 <div>
                                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Advice')}</label>
-                                                    <textarea rows={2} value={medicalForm.advice} onChange={(e) => setMedicalForm((p) => ({ ...p, advice: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
+                                                    <textarea rows={2} value={medicalForm.advice} onChange={(e) => setMedicalForm((p) => ({ ...p, advice: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:-[#7ed957]/40" />
                                                 </div>
                                                 <div>
                                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Follow-up')}</label>
-                                                    <textarea rows={2} value={medicalForm.followUp} onChange={(e) => setMedicalForm((p) => ({ ...p, followUp: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
+                                                    <textarea rows={2} value={medicalForm.followUp} onChange={(e) => setMedicalForm((p) => ({ ...p, followUp: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:-[#7ed957]/40" />
                                                 </div>
                                             </div>
                                             <div className="flex items-center justify-between">
@@ -682,7 +682,7 @@ const DoctorChats = () => {
                                                         type="button"
                                                         onClick={() => sendMessage('medical')}
                                                         disabled={sending}
-                                                        className="py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-widest flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                                                        className="py-2.5 px-4 rounded-xl -[#7ed957] hover:-[#6bc84a] text-white text-xs font-black uppercase tracking-widest flex items-center justify-center gap-1.5 active:scale-[0.98]"
                                                     >
                                                         {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Send Prescription
                                                     </button>
@@ -704,7 +704,7 @@ const DoctorChats = () => {
                                                 type="button"
                                                 disabled={sendingAction}
                                                 onClick={() => sendActionCard('followup_invite')}
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 text-[10px] font-black uppercase tracking-wider hover:bg-emerald-100 transition-all"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl -[#f4fced] dark:-[#4e9e2f]/40 -[#4e9e2f] text-[10px] font-black uppercase tracking-wider hover:-[#ebf8dc] transition-all"
                                             >
                                                 <CalendarPlus className="w-3.5 h-3.5" /> {t('Suggest Follow-up')}
                                             </button>
@@ -747,7 +747,7 @@ const DoctorChats = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => setShowMedicalForm(true)}
-                                                className="p-3 rounded-xl border border-emerald-300 dark:border-emerald-700 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-all"
+                                                className="p-3 rounded-xl border -[#9bd86e] dark:-[#7ed957] -[#4e9e2f] dark:-[#7ed957] hover:-[#f4fced] dark:hover:-[#4e9e2f]/40 transition-all"
                                                 title={t('Send diagnosis & prescription')}
                                             >
                                                 <FileText className="w-5 h-5" />

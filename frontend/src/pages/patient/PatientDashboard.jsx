@@ -1089,8 +1089,8 @@ const PatientDashboard = () => {
                   </h1>
                   <div className={`flex items-center gap-1.5 mt-0.5 ${isRTL ? 'justify-end flex-row-reverse' : ''}`}>
                     <div className="relative flex h-1 w-1">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-1 w-1 bg-emerald-500"></span>
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full -[#7ed957] opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-1 w-1 -[#7ed957]"></span>
                     </div>
                     <p className="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">{t.secureAccess}</p>
                   </div>
@@ -1125,7 +1125,7 @@ const PatientDashboard = () => {
                     <button
                       type="button"
                       onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
-                      className="px-4 py-2 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-green-500/20 active:scale-95 transition-all whitespace-nowrap"
+                      className="px-4 py-2 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[10px] font-black uppercase tracking-widest shadow-md -[#7ed957]/20 active:scale-95 transition-all whitespace-nowrap"
                     >
                       {t.bookVisit}
                     </button>
@@ -1147,7 +1147,7 @@ const PatientDashboard = () => {
                   <button
                     type="button"
                     onClick={() => navigate('/patient/login')}
-                    className="px-4 py-2 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-green-500/25 active:scale-95 transition-all"
+                    className="px-4 py-2 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[10px] font-black uppercase tracking-widest shadow-md -[#7ed957]/25 active:scale-95 transition-all"
                   >
                     {t.signIn}
                   </button>

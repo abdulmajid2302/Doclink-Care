@@ -303,7 +303,7 @@ const TodayCommandCenter = ({ language = 'en', isLocal = false, onChanged }) => 
                                                 </button>
                                                 <button
                                                     onClick={() => decide(a, 'confirmed')}
-                                                    className="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-black hover:bg-emerald-600 inline-flex items-center gap-1"
+                                                    className="px-4 py-2 rounded-xl -[#7ed957] text-white text-xs font-black hover:-[#6bc84a] inline-flex items-center gap-1"
                                                 >
                                                     <Check className="w-3.5 h-3.5" /> {t.accept}
                                                 </button>

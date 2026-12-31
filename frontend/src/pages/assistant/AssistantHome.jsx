@@ -13,7 +13,7 @@ import { useT } from '../../i18n/useT';
 const STATUS_CONFIG = {
     pending:   { bg: 'bg-amber-50 dark:bg-amber-950/30',   text: 'text-amber-600',  dot: 'bg-amber-400'  },
     confirmed: { bg: 'bg-blue-50 dark:bg-blue-950/30',    text: 'text-blue-600',   dot: 'bg-blue-400'   },
-    completed: { bg: 'bg-green-50 dark:bg-green-950/30',  text: 'text-green-600',  dot: 'bg-green-400'  },
+    completed: { bg: '-[#f4fced] dark:-[#4e9e2f]/30',  text: '-[#4e9e2f]',  dot: '-[#7ed957]'  },
     cancelled: { bg: 'bg-red-50 dark:bg-red-950/30',      text: 'text-red-500',    dot: 'bg-red-400'    },
 };
 
@@ -27,7 +27,7 @@ const StatCard = ({ icon: Icon, label, value, color, subtitle, trend }) => (
                 <Icon className="w-5 h-5" style={{ color }} />
             </div>
             {trend !== undefined && (
-                <div className={`flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-lg ${trend >= 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-500'}`}>
+                <div className={`flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-lg ${trend >= 0 ? '-[#f4fced] -[#4e9e2f]' : 'bg-red-50 text-red-500'}`}>
                     <TrendingUp className="w-3 h-3" />
                     {trend >= 0 ? '+' : ''}{trend}%
                 </div>

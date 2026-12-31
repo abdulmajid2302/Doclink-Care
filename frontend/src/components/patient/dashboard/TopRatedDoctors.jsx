@@ -94,7 +94,7 @@ const TopRatedCard = ({ doc, name, specialty, next, slotsLoading, lang, isRTL, o
                         <button
                             onClick={stop(() => onBookAt(next.date, first.time))}
                             data-testid={`top-slot-${id}`}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[12px] font-bold hover:bg-emerald-100"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg -[#f4fced] dark:-[#7ed957]/10 -[#2c5e19] dark:-[#7ed957] text-[12px] font-bold hover:-[#ebf8dc]"
                         >
                             <Clock size={12} />
                             <span>{w.next}: {dayLabel(next.date, w)}, <span dir="ltr">{first.displayTime}</span></span>
