@@ -31,7 +31,10 @@ const TECHNICAL_PATTERNS = [
     // can never succeed, so never send users into a retry loop. Match before
     // the generic 429 rule, because OpenAI's credit error text contains "429".
     { test: /no credits remaining|credit_balance_exhausted|insufficient.?balance|add credits to continue/i, message: 'The AI assistant is unavailable right now. You can still find a doctor or book an appointment.' },
-    { test: /rate.?limit|too many requests|429/i, message: 'AI is busy right now. Please wait a moment and try again.' },
+    // Only show "AI is busy" for actual AI endpoints — never for normal API 429s
+    // (like loading doctor profile, appointments, inbox, or chats).
+    { test: /too many ai requests|ai is busy/i, message: 'AI is busy right now. Please wait a moment and try again.' },
+    { test: /rate.?limit|too many requests|429/i, message: 'Too many requests right now. Please wait a moment and try again.' },
     { test: /ai took too long|timed out/i, message: 'AI took too long to respond. Please try again.' },
 ];
 

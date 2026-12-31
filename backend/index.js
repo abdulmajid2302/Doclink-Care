@@ -146,8 +146,8 @@ app.use('/uploads', uploadAccess, express.static(path.join(__dirname, 'uploads')
 
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
-  message: { success: false, message: 'Too many requests detected. Automated scraping is prohibited on DocLink.' }
+  max: 1500,
+  message: { success: false, message: 'Too many requests right now. Please wait a moment and try again.' }
 });
 
 const scraperLimiter = rateLimit({
@@ -204,7 +204,13 @@ app.use(`/api${adminPath}/login`, loginLimiter);
 
 // Apply IP-based rate limiters for public endpoints
 app.use("/api/doctor/approved", directoryLimiter);
-app.use("/api/doctor", publicLimiter);
+// Skip the tight 60/min public scraping cap for signed-in dashboard sessions
+// (they are still protected by generalLimiter and aiLimiter).
+app.use("/api/doctor", (req, res, next) => {
+  const hasCookie = typeof req.headers.cookie === 'string' && req.headers.cookie.includes('doclink_token=');
+  if (req.headers.authorization || hasCookie) return next();
+  return publicLimiter(req, res, next);
+});
 app.use("/api/patient/login", ipLoginLimiter);
 app.use("/api/clinic/assistant/login", ipLoginLimiter);
 app.use("/api/auth/device", ipLoginLimiter);

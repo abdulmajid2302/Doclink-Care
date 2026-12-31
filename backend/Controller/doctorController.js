@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Patient from '../Models/Patient.js';
 import Admin from '../Models/Admin.js';
 import Doctor from '../Models/Doctor.js';
+import ClinicAssistant from '../Models/ClinicAssistant.js';
 import Appointment from '../Models/Appointment.js';
 import fs from 'fs';
 import path from 'path';
@@ -121,6 +122,30 @@ export const signup = async (req, res) => {
     const cleanedPhone = normalizePhone(phone);
     const cleanedCnic = cnic?.replace(/\D/g, '');
     const cleanedPasscode = passcode?.trim();
+
+    // ❌ Block using a reserved Admin email or an active Clinic Assistant email for doctor registration
+    if (cleanedEmail) {
+      const [adminAccount, assistantAccount] = await Promise.all([
+        Admin.findOne({ email: cleanedEmail }).select('_id').lean(),
+        ClinicAssistant.findOne({ email: cleanedEmail, isDeleted: { $ne: true } }).select('_id').lean()
+      ]);
+      if (adminAccount) {
+        if (req.file?.path) fs.unlink(req.file.path, () => { });
+        return res.status(403).json({
+          success: false,
+          message: 'This email is reserved and cannot be used to register a doctor account.',
+          field: 'email'
+        });
+      }
+      if (assistantAccount) {
+        if (req.file?.path) fs.unlink(req.file.path, () => { });
+        return res.status(409).json({
+          success: false,
+          message: 'This email is already registered as a clinic assistant. Doctors must use a separate email.',
+          field: 'email'
+        });
+      }
+    }
 
     // ❌ Block re-registration from admin-deleted accounts
     const deletedAccount = await Doctor.findOne({ email: cleanedEmail, isDeleted: true });

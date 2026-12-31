@@ -32,6 +32,20 @@ export const extractSymptoms = async (text) => {
 };
 
 let cachedMedicalData = null;
+let ragPausedUntil = 0;
+
+const isQuotaError = (error) => {
+    const code = String(error?.code || error?.error?.code || '').toLowerCase();
+    const type = String(error?.type || error?.error?.type || '').toLowerCase();
+    const msg = String(error?.message || '').toLowerCase();
+    return (
+        code === 'credit_balance_exhausted' ||
+        code === 'insufficient_quota' ||
+        type === 'insufficient_quota' ||
+        msg.includes('no credits remaining') ||
+        msg.includes('credit_balance_exhausted')
+    );
+};
 
 /**
  * Search medical database using embeddings (Vector Search)
@@ -39,6 +53,7 @@ let cachedMedicalData = null;
  * Ideally, you should use MongoDB's $vectorSearch stage.
  */
 export const searchMedicalData = async (queryText) => {
+    if (Date.now() < ragPausedUntil) return [];
     try {
         // 1. Generate embedding for query
         const embeddingResponse = await getOpenAI().embeddings.create({
@@ -107,7 +122,12 @@ export const searchMedicalData = async (queryText) => {
             .sort((a, b) => b.score - a.score)
             .slice(0, 3);
     } catch (error) {
-        console.error("Medical RAG Search Error:", error);
+        if (isQuotaError(error)) {
+            ragPausedUntil = Date.now() + 10 * 60 * 1000;
+            console.warn("[RAG] Paused for 10 min — OpenAI API has no credits remaining (add credits in OpenAI billing to enable vector search).");
+            return [];
+        }
+        console.error("Medical RAG Search Error:", error?.message || error);
         return [];
     }
 };

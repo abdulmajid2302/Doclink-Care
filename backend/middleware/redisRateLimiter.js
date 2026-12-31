@@ -237,9 +237,9 @@ export const createRedisRateLimiter = (options = {}) => {
 // General API rate limiter (per IP)
 export const generalRedisLimiter = createRedisRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 200,
+  max: 1500,
   prefix: 'rl:general:',
-  message: { success: false, message: 'Too many requests detected. Please try again later.' }
+  message: { success: false, message: 'Too many requests right now. Please wait a moment and try again.' }
 });
 
 // Auth endpoints rate limiter (per IP, stricter)

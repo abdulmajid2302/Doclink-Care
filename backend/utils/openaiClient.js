@@ -92,7 +92,7 @@ export const getAIErrorMessage = (error) => {
         return AI_NO_CREDITS;
     }
     if (msg.includes('billing') || msg.includes('quota')) {
-        return AI_BUSY;
+        return AI_NO_CREDITS;
     }
     if (msg.includes('model_not_found') || msg.includes('does not exist') || msg.includes('gpt-') || msg.includes('openai')) {
         return AI_UNAVAILABLE;

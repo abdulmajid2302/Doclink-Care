@@ -1,5 +1,6 @@
 import Patient from '../Models/Patient.js';
 import Doctor from '../Models/Doctor.js';
+import Admin from '../Models/Admin.js';
 import Appointment from '../Models/Appointment.js';
 import { generateDoctorSlots, findSlotAvailability, timeToMinutes } from '../utils/slotEngine.js';
 import bcrypt from 'bcryptjs';
@@ -59,6 +60,16 @@ export const patientSignup = async (req, res) => {
     // Check if patient already exists (cross-collection check)
     const cleanedEmail = email.toLowerCase().trim();
     const cleanedPhone = phone.trim();
+
+    // ❌ Block using a reserved Admin email for patient registration
+    const adminAccount = await Admin.findOne({ email: cleanedEmail }).select('_id').lean();
+    if (adminAccount) {
+      return res.status(403).json({
+        success: false,
+        message: 'This email is reserved and cannot be used to register a patient account.',
+        field: 'email'
+      });
+    }
 
     // ❌ Block re-registration from admin-deleted accounts
     const deletedAccount = await Patient.findOne({ email: cleanedEmail, isDeleted: true });
@@ -1120,6 +1131,17 @@ export const bookAppointment = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Doctor ID is required'
+      });
+    }
+
+    // ❌ Block self-booking: a doctor with a dual-role patient account cannot book themselves
+    const targetDoctor = await Doctor.findById(doctorId).select('email').lean();
+    const patientEmailNorm = req.user.email?.toLowerCase().trim();
+    const doctorEmailNorm = targetDoctor?.email?.toLowerCase().trim();
+    if (patientEmailNorm && doctorEmailNorm && patientEmailNorm === doctorEmailNorm) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot book an appointment with your own doctor account.'
       });
     }
 

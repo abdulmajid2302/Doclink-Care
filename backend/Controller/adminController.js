@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Patient from "../Models/Patient.js";
 import Admin from "../Models/Admin.js";
 import Doctor from "../Models/Doctor.js";
+import ClinicAssistant from "../Models/ClinicAssistant.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -52,16 +53,31 @@ export const adminSignup = async (req, res) => {
       });
     }
 
+    const cleanedEmail = String(email || '').toLowerCase().trim();
+
     // Check if admin already exists
-    const existingAdmin = await Admin.findOne({ email });
+    const existingAdmin = await Admin.findOne({ email: cleanedEmail });
     if (existingAdmin) {
       return res.status(400).json({ message: "Admin already exists" });
+    }
+
+    // ❌ Enforce strict Admin email isolation: cannot share email with any Doctor, Patient, or Assistant
+    const [existingDoc, existingPat, existingAsst] = await Promise.all([
+      Doctor.findOne({ email: cleanedEmail, isDeleted: { $ne: true } }).select('_id').lean(),
+      Patient.findOne({ email: cleanedEmail, isDeleted: { $ne: true } }).select('_id').lean(),
+      ClinicAssistant.findOne({ email: cleanedEmail, isDeleted: { $ne: true } }).select('_id').lean()
+    ]);
+    if (existingDoc || existingPat || existingAsst) {
+      return res.status(409).json({
+        success: false,
+        message: "Admin accounts must use a dedicated email not registered to any doctor, patient, or clinic assistant."
+      });
     }
 
     // Create new admin
     const newAdmin = new Admin({
       name,
-      email,
+      email: cleanedEmail,
       password: password,
       role: "admin"
     });
